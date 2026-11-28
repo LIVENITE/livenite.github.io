@@ -157,11 +157,13 @@ ck(!(await p.isVisible("#m-editor")), "then it's hidden");
 const pressed = async (sel) => { await p.locator(sel).first().scrollIntoViewIfNeeded(); const bx = await p.locator(sel).first().boundingBox(); await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.down(); await p.waitForTimeout(150);
   const t = await p.locator(sel).first().evaluate((n) => getComputedStyle(n).transform); await p.mouse.move(2, 2); await p.mouse.up(); return t.startsWith("matrix(0.95"); };
 ck(await pressed("#mark") && await pressed(".topbar .admin-link") && await pressed("footer a"), "header title, header Admin button and footer links press in");
-await p.locator('#a-nav button[aria-label="Move down"]').first().click(); await p.waitForTimeout(60);
-ck(await p.evaluate(() => document.querySelector("#a-nav").children[1].classList.contains("glow")), "Admin menu: a moved item glows in its new place");
+await p.locator(".act-row", { hasText: "Penny Raffle" }).locator("button", { hasText: "Edit" }).click(); await p.waitForTimeout(300);
+await p.fill("#m-menutext", "Pennies"); await p.click("#m-apply"); await p.waitForTimeout(60);
+ck(await has(p, "#m-menuprev", "glow"), "Admin: the menu line glows when Apply changes it");
+await p.locator("#admin-savebar button", { hasText: "Cancel" }).click(); await p.waitForTimeout(300);
 await p.click("#a-add-venue"); await p.waitForTimeout(60);
 ck(await p.evaluate(() => document.querySelector("#a-venues").lastElementChild.classList.contains("glow")), "Admin venues: a new venue row glows");
-await p.click("#n-cancel").catch(() => {}); await p.click("#v-cancel").catch(() => {}); await p.waitForTimeout(100);
+await p.click("#v-cancel").catch(() => {}); await p.waitForTimeout(100);
 await p.goto(PREVIEW + "#gm-" + PLINKO); await p.waitForTimeout(500);
 const endBefore = await p.textContent("#gm-end");
 await p.locator('[data-adjust="5"]').scrollIntoViewIfNeeded(); const adj = await p.locator('[data-adjust="5"]').boundingBox();
@@ -201,6 +203,14 @@ const buffetLive = () => p.evaluate(() => [...document.querySelectorAll("#cards 
 ck(!(await buffetLive()), "before 10:00 PM, the Buffet card isn't glowing");
 await p.clock.runFor(12000); await p.waitForTimeout(100);
 ck(await buffetLive(), "at 10:00 PM, the Buffet card glows once as it goes LIVE");
+// Home page filters: a chip presses in, turns white when chosen, and cards it brings back slide in.
+{ const c = p.locator("#filters .chip[data-filter=game]"); const bx = await c.boundingBox();
+  await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.down(); await p.waitForTimeout(150);
+  ck((await c.evaluate((n) => getComputedStyle(n).transform)).startsWith("matrix(0.95"), "a filter presses in");
+  await p.mouse.up(); await p.waitForTimeout(100);
+  ck(await c.evaluate((n) => getComputedStyle(n).backgroundColor === "rgb(255, 255, 255)"), "the chosen filter turns white");
+  await p.locator("#filters .chip[data-filter=all]").click(); await p.waitForTimeout(30);
+  ck(await has(p, "#cards .card", "panel-in"), "cards a filter brings back slide in"); }
 await p.context().close();
 
 ck(!errs.length, "no page errors" + (errs.length ? ": " + errs.join(" | ") : ""));

@@ -488,17 +488,17 @@ body:has(#view-runsheet:not([hidden])) footer, body:has(#view-admin:not([hidden]
 /* Rule 1: everything tappable presses in. Cards keep their own transition (set above). */
 .btn, .danger, .icon-btn, .nav a, .nav-drop, #draws-menu a, .runsheet .bar, .side-label, .outside-list .oi, .pitem .phead,
 .group-h.clickable, .seg span, .check, select, #fp-close, .exact-head,
-.mark, .admin-link, .back, .fp-link, footer a, .guide summary, .nav-row input[type=checkbox] { transition: transform 90ms ease-out, filter 90ms ease-out, box-shadow 120ms ease-out, background-color 120ms ease-out; }
+.mark, .admin-link, .back, .fp-link, footer a, .guide summary, .nav-row input[type=checkbox], .chip { transition: transform 90ms ease-out, filter 90ms ease-out, box-shadow 120ms ease-out, background-color 120ms ease-out; }
 .btn:not(:disabled):active, .danger:not(:disabled):active, .icon-btn:active, .nav a:active, .nav-drop:active, #draws-menu a:active,
 .runsheet .bar:active, .side-label:active, .outside-list .oi:active, .pitem .phead:active, .group-h.clickable:active, .seg span:active,
 .check:active, select:active, #fp-close:active, .exact-head:active,
-.mark:active, .admin-link:active, .back:active, .fp-link:active, footer a:active, .guide summary:active, .nav-row input[type=checkbox]:active { transform: scale(0.95); filter: brightness(0.82); }
+.mark:active, .admin-link:active, .back:active, .fp-link:active, footer a:active, .guide summary:active, .nav-row input[type=checkbox]:active, .chip:active { transform: scale(0.95); filter: brightness(0.82); }
 a.card:active { transform: scale(0.97); filter: brightness(0.9); }
 
 /* Rule 2: hover, on computers with a mouse only. Main buttons and run sheet blocks get the strong hover. */
 @media (hover: hover) and (pointer: fine) {
   .btn.ghost:not(:disabled):hover, .icon-btn:hover, .danger:not(:disabled):hover, .nav-drop:hover, .seg span:hover, select:hover,
-  .outside-list .oi:hover, .group-h.clickable:hover, .side-label:hover, #fp-close:hover { background-color: rgb(255 246 230 / 0.08); box-shadow: 0 4px 14px rgb(0 0 0 / 0.35); }
+  .outside-list .oi:hover, .group-h.clickable:hover, .side-label:hover, #fp-close:hover, .chip:not([aria-pressed="true"]):hover { background-color: rgb(255 246 230 / 0.08); box-shadow: 0 4px 14px rgb(0 0 0 / 0.35); }
   .check:hover, .mark:hover, .back:hover, footer a:hover, .guide summary:hover, .exact-head:hover { filter: brightness(1.2); }
   .admin-link:hover { background-color: rgb(255 246 230 / 0.08); box-shadow: 0 4px 14px rgb(0 0 0 / 0.35); }
   /* The floating 50/50 badge is a large tile, so it gets the strong hover. */
@@ -507,7 +507,7 @@ a.card:active { transform: scale(0.97); filter: brightness(0.9); }
   .btn:not(.ghost):not(:disabled):hover, .runsheet .bar:hover { transform: translateY(-3px); box-shadow: 0 0 0 3px var(--text), 0 8px 20px rgb(0 0 0 / 0.5); }
   /* Pressing still wins over hovering. */
   .btn:not(:disabled):active, .runsheet .bar:active, .danger:not(:disabled):active, .icon-btn:active, .seg span:active, select:active,
-  .outside-list .oi:active, .group-h.clickable:active, .side-label:active,
+  .outside-list .oi:active, .group-h.clickable:active, .side-label:active, .chip:active,
   .btn:not(.ghost):not(:disabled):hover:active { transform: scale(0.95); filter: brightness(0.82); box-shadow: none; }
 }
 
@@ -571,6 +571,25 @@ a.card:active { transform: scale(0.97); filter: brightness(0.9); }
 @media (prefers-reduced-motion: reduce) {
   .btn:active, .danger:active, .icon-btn:active, .nav a:active, .nav-drop:active, #draws-menu a:active, .runsheet .bar:active, .side-label:active,
   .outside-list .oi:active, .pitem .phead:active, .group-h.clickable:active, .seg span:active, .check:active, select:active, #fp-close:active, a.card:active,
-  .exact-head:active, .mark:active, .admin-link:active, .back:active, .fp-link:active, footer a:active, .guide summary:active, .nav-row input[type=checkbox]:active, .fp-link:hover { transform: none !important; }
+  .exact-head:active, .mark:active, .admin-link:active, .back:active, .fp-link:active, footer a:active, .guide summary:active, .nav-row input[type=checkbox]:active, .chip:active, .fp-link:hover { transform: none !important; }
   .panel-in, .panel-out { animation: none; }
 }
+
+/* ================= Home page filters and menu settings (LOGIC-RULES FILT, MENU) ================= */
+.home .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.chip { flex: none; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--line); background: transparent; color: var(--text);
+  font: 600 15px var(--font-body); cursor: pointer; white-space: nowrap; }
+.chip .n { font-family: var(--font-num); margin-left: 6px; opacity: 0.7; }
+/* Rule 3: the chosen filter turns white. */
+.chip[aria-pressed="true"] { background: #ffffff; border-color: #ffffff; color: var(--ink); }
+.filter-row { grid-template-columns: auto minmax(0, 1fr); row-gap: 4px; }
+.filter-row input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--bulb); margin: 0 6px; }
+.filter-row .what { grid-column: 2; font-size: 13px; }
+.filter-row.off input[type=text] { opacity: 0.55; }
+.menu-set { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.menu-set .count { font-size: 13px; color: var(--muted); }
+.menu-set .count.short { color: var(--bad); }
+.bad-in { border-color: var(--bad) !important; }
+.menu-line { display: flex; flex-direction: column; gap: 6px; }
+.menu-prev { font-family: var(--font-num); font-weight: 700; font-size: 16px; background: var(--night); border: 2px solid var(--line); border-radius: 10px; padding: 8px 12px; white-space: pre-line; }
+.filter-row input[type=text] { max-width: 320px; }

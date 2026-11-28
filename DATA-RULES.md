@@ -61,7 +61,7 @@ Some screens have several edit boxes whose changes belong together (for example,
 - A box may have **Undo** for its own applied change.
 - "Unsaved change" shows on each box with applied changes, and the save bar counts them.
 - Leaving the page with applied changes, or with values typed or picked but not yet applied, asks first.
-- Where it's used: every screen that edits data. Admin (title section, navigation bar, venues, activities), game screens (time, winners, 50/50 pot, winning tickets) and the run sheet (event times, activity times and venues). Each has its own save bar at the bottom.
+- Where it's used: every screen that edits data. Admin (title section, home page filters, venues, activities), game screens (time, winners, 50/50 pot, winning tickets) and the run sheet (event times, activity times and venues). Each has its own save bar at the bottom.
 
 ## 5. Save only what changed
 

@@ -30,14 +30,14 @@ await p.fill("#a-tagline", "Dropped"); await p.click("#t-save");
 await p.locator("#admin-savebar button", { hasText: "Cancel" }).click();
 ck((await p.inputValue("#a-tagline")) !== "Dropped" && (await bar()).includes("No unsaved"), "Cancel at the bottom drops applied changes");
 
-// Menu: rename two items and move one, Apply, Save all.
-const navIn = p.locator("#a-nav li input[type=text]");
-await navIn.nth(0).fill("Home"); await navIn.nth(2).fill("Fifty Fifty");
-await p.locator("#a-nav li").nth(2).locator("button", { hasText: "↑" }).click();
-ck((await txt("#n-status")).startsWith("Press Apply"), "menu edits wait for Apply");
-await p.click("#n-save"); await saveAll(p);
-const top = await p.$$eval("#nav a", (l) => l.map((a) => a.textContent).join(","));
-ck(top.startsWith("Home,Fifty Fifty"), "menu rename + move saved: " + top);
+// Logo text lives in the Title section now; Home page filters: untick, rename, Apply, Save all.
+await p.fill("#a-mark", "Our Night"); await p.click("#t-save");
+await p.locator("#a-filters li").nth(5).locator("input[type=checkbox]").uncheck();
+await p.locator("#a-filters li").nth(2).locator("input[type=text]").fill("Winners");
+ck((await txt("#f-status")).startsWith("Press Apply"), "filter edits wait for Apply");
+await p.click("#f-save"); await saveAll(p);
+ck((await txt("#mark")) === "Our Night", "logo text saved from the Title section: " + await txt("#mark"));
+ck((await p.$$eval("#filters .chip", (l) => l.map((c) => c.firstChild.textContent).join(","))).includes("Winners") && !(await p.$$eval("#filters .chip", (l) => l.some((c) => c.firstChild.textContent === "Social"))), "filters saved: Winners renamed, Social hidden");
 
 // Venues: edit several, add one; blank name refused at Apply; in-use can't be removed (item 7).
 const vIn = p.locator("#a-venues li input");
@@ -135,7 +135,7 @@ ck(await p.locator(".act-row", { hasText: "Buffet Dinner" }).count() === 0, "Sav
 const q = await (await b.newContext({ viewport: { width: 1280, height: 900 }, folds: "default" })).newPage(); q.on("pageerror", (e) => errs.push(e.message));
 await q.goto(f + "#admin"); await q.waitForTimeout(500);
 const folded = (id) => q.evaluate((i) => document.getElementById(i).classList.contains("folded"), id);
-ck(!(await folded("acts-box")) && await folded("t-box") && await folded("n-box") && await folded("v-box") && !(await q.isVisible("#a-brand")), "Activities starts open; Title, Navigation bar and Venues start folded");
+ck(!(await folded("acts-box")) && await folded("t-box") && await folded("f-box") && await folded("v-box") && !(await q.isVisible("#a-brand")), "Activities starts open; Title, Home page filters and Venues start folded");
 await q.click("#acts-title");
 ck(await folded("acts-box") && !(await q.isVisible("#m-add")), "folded Activities hides Add activity and Clear all");
 await q.click("#acts-title");

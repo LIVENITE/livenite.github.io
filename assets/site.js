@@ -139,8 +139,56 @@ var DEFAULT_SETTINGS = {
     { id: "draw", label: "50/50", href: "", show: true },
     { id: "tickets", label: "Each Draws", href: "", show: true, auto: true },
     { id: "venues", label: "Venues", href: "#programme", show: false }
-  ]
+  ],
+  filters: null // null = every filter shown with its default label (FILTERS below)
 };
+// The home page filters, in their fixed order. Admins can hide or rename each one (Admin, Home page filters);
+// "All" always shows. A filter with nothing in it hides itself on the home page.
+var FILTERS = [
+  { id: "all", label: "All", fixed: true, what: "Always first. Shows every activity." },
+  { id: "live", label: "Live now", what: "Whatever is on right now." },
+  { id: "results", label: "Game Results", what: "Draws with numbers drawn, the 50/50 once its winner is in, and games with winners entered." },
+  { id: "game", label: "Games", what: "Activities of type Game." },
+  { id: "music", label: "Music", what: "Activities of type Music." },
+  { id: "social", label: "Social", what: "Activities of type Social." },
+  { id: "challenge", label: "Challenges", what: "Activities of type Challenge." },
+  { id: "draws", label: "Draws", what: "Draws activities and the 50/50." }
+];
+var FILTER_MIN = 2, FILTER_MAX = 16;
+// Saved filter settings merged onto the fixed list: unknown ids are dropped, missing ones come back shown.
+function filtersOf(saved) {
+  return FILTERS.map(function (f) {
+    var s = (saved || []).filter(function (x) { return x && x.id === f.id; })[0];
+    return { id: f.id, show: f.fixed ? true : s ? s.show !== false : true, label: f.fixed ? f.label : s && typeof s.label === "string" && s.label.trim() ? s.label.trim().slice(0, FILTER_MAX) : f.label };
+  });
+}
+function inFilter(a, id, now) {
+  if (id === "all") return true;
+  if (id === "live") return stateOf(a, now) === "live";
+  if (id === "results") return hasResults(a);
+  if (id === "draws") return a.type === "tickets" || a.type === "draw";
+  return a.type === id;
+}
+// Winners or drawn numbers are in: a Draws with at least one ticket entered, or any activity with winners listed.
+function hasResults(a) { return (a.type === "tickets" && drawnCount(a) > 0) || (a.winners || []).length > 0; }
+// ---- The menu builds itself (LOGIC-RULES MENU) ----
+// Tonight, then the 50/50, then each Draws, in start order. Only activities with "Show Navigation Button in the
+// Menu" ticked get a button, labelled with their menu button text. Three or more Draws fold into "Draws ▾".
+var MENU_MIN = 5, MENU_MAX = 14;
+function menuOn(a) { return a.menuShow !== false; }
+function defaultMenuText(a) { return a.type === "draw" ? "50/50" : String(a.title || "").trim().slice(0, MENU_MAX).trim(); }
+function menuLabel(a) { var t = String(a.menuText || "").trim(); return t || defaultMenuText(a) || "Draws"; }
+function menuModel(list) {
+  var d = list.filter(function (x) { return x.type === "draw" && menuOn(x); })[0] || null;
+  var ts = list.filter(function (x) { return x.type === "tickets" && menuOn(x); }).sort(function (x, y) { return x.start - y.start; });
+  return { draw: d, tickets: ts, fold: ts.length >= 3 };
+}
+function menuText(m) {
+  var items = ["Tonight"];
+  if (m.draw) items.push(menuLabel(m.draw));
+  if (m.fold) items.push("Draws ▾"); else m.tickets.forEach(function (t) { items.push(menuLabel(t)); });
+  return items;
+}
 
 // ---------- Live data ----------
 var settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
@@ -168,7 +216,9 @@ function toActivity(snap) {
     manager: d.manager || "",
     winners: Array.isArray(d.winners) ? d.winners.slice() : [],
     slots: Array.isArray(d.slots) ? d.slots.map(function (s) { return { label: String(s.label || ""), ticket: String(s.ticket || ""), name: String(s.name || ""), claimed: !!s.claimed }; }) : [],
-    resultsFinal: !!d.resultsFinal
+    resultsFinal: !!d.resultsFinal,
+    menuShow: d.menuShow !== false,
+    menuText: typeof d.menuText === "string" ? d.menuText : ""
   };
   return a;
 }
@@ -180,6 +230,8 @@ function toDoc(a) {
     style: a.style, graphic: a.graphic || "suggest", hasManager: !!a.hasManager, manager: (a.manager || "").slice(0, 60),
     winners: a.winners || [], slots: a.slots || [], resultsFinal: !!a.resultsFinal, updatedAt: serverTimestamp()
   };
+  // Menu settings only matter for the 50/50 and Draws (LOGIC-RULES MENU-2).
+  if (SPECIAL[a.type]) { d.menuShow = a.menuShow !== false; d.menuText = String(a.menuText || "").trim().slice(0, MENU_MAX); }
   if (a.schedLen) d.schedLength = a.schedLen;
   return d;
 }
@@ -226,27 +278,20 @@ function renderChrome() {
   $("tagline").textContent = settings.tagline || (!loaded ? "" : acts.length ? acts.length + (acts.length === 1 ? " show. " : " shows. ") + nv + (nv === 1 ? " venue." : " venues.") + " One big night." : "Tonight's line-up is coming soon.");
   var w = eventWin(); $("event-when").hidden = !w; if (w) $("event-when").textContent = fullWhen(w);
   document.querySelectorAll(".marquee .bulbs").forEach(function (b) { b.hidden = !settings.bulbs; });
-  var nav = $("nav"); nav.replaceChildren();
-  settings.nav.forEach(function (item) {
-    if (!item.show) return;
-    var href = item.href;
-    // The 50/50 link goes to whichever activity is the 50/50; no 50/50, no link.
-    if (item.id === "draw") { var d = draw(); if (!d) return; href = "#a-" + d.id; }
-    // Every Draws gets its own link, named after it. More than two fold into a "Draws" dropdown.
-    if (item.id === "tickets") {
-      var ts = ticketsActs(), menu = $("draws-menu");
-      var links = ts.map(function (t) { var l = el("a", null, t.title); l.href = "#a-" + t.id; l.setAttribute("data-nav", "tickets-" + t.id); return l; });
-      if (ts.length <= 2) { links.forEach(function (l) { nav.append(l); }); return; }
-      var btn = el("button", "nav-drop"); btn.type = "button"; btn.id = "draws-btn";
-      btn.setAttribute("aria-expanded", "false"); btn.setAttribute("aria-controls", "draws-menu");
-      btn.append(document.createTextNode("Draws "), el("span", "caret", "▾"));
-      btn.addEventListener("click", function (e) { e.stopPropagation(); toggleDraws(menu.hidden || menu.classList.contains("panel-out")); });
-      menu.replaceChildren.apply(menu, links);
-      nav.append(btn);
-      return;
-    }
-    var a = el("a", null, item.label); a.href = href; a.setAttribute("data-nav", item.id); nav.append(a);
-  });
+  var nav = $("nav"), m = menuModel(acts); nav.replaceChildren();
+  var link = function (text, href, key) { var l = el("a", null, text); l.href = href; l.setAttribute("data-nav", key); return l; };
+  nav.append(link("Tonight", "#", "home"));
+  if (m.draw) nav.append(link(menuLabel(m.draw), "#a-" + m.draw.id, "draw"));
+  var links = m.tickets.map(function (t) { return link(menuLabel(t), "#a-" + t.id, "tickets-" + t.id); });
+  if (!m.fold) links.forEach(function (l) { nav.append(l); });
+  else {
+    var menu = $("draws-menu"), btn = el("button", "nav-drop"); btn.type = "button"; btn.id = "draws-btn";
+    btn.setAttribute("aria-expanded", "false"); btn.setAttribute("aria-controls", "draws-menu");
+    btn.append(document.createTextNode("Draws "), el("span", "caret", "▾"));
+    btn.addEventListener("click", function (e) { e.stopPropagation(); toggleDraws(menu.hidden || menu.classList.contains("panel-out")); });
+    menu.replaceChildren.apply(menu, links);
+    nav.append(btn);
+  }
   if (!$("draws-btn")) { $("draws-menu").hidden = true; $("draws-menu").replaceChildren(); }
   highlight();
   fillBulbs();
@@ -328,10 +373,13 @@ function homeCard(a, now) {
   if (cardWas && cardWas[a.id] && cardWas[a.id] !== "live" && st === "live") c.classList.add("glow");
   return c;
 }
-function renderCards() {
-  var now = Date.now(), box = $("cards"); box.replaceChildren();
+var homeFilter = "all";
+function renderCards(animate) {
+  var now = Date.now(), box = $("cards");
+  var before = {}; [].forEach.call(box.querySelectorAll(".card[href]"), function (c) { before[c.getAttribute("href")] = 1; });
+  box.replaceChildren();
   cardWas = loaded ? cardNow : null; cardNow = {};
-  if (loaded && !acts.length) { box.append(el("p", "meta", "Tonight's line-up is coming soon. Check back shortly.")); return; }
+  if (loaded && !acts.length) { renderFilters(now); box.append(el("p", "meta", "Tonight's line-up is coming soon. Check back shortly.")); return; }
   var list = sorted();
   // Live and next first, then the 50/50 pot, then the rest of the night in order.
   var live = list.filter(function (a) { return stateOf(a, now) === "live"; });
@@ -343,11 +391,34 @@ function renderCards() {
   var d = draw();
   var isD = function (a) { return d && a === d && stateOf(a, now) === "upcoming"; };
   var rest = upcoming.filter(function (a) { return !isD(a); });
-  live.forEach(function (a) { box.append(homeCard(a, now)); });
-  rest.slice(0, 1).forEach(function (a) { box.append(homeCard(a, now)); });
-  if (d && isD(d)) box.append(homeCard(d, now));
-  rest.slice(1).forEach(function (a) { box.append(homeCard(a, now)); });
-  done.forEach(function (a) { box.append(homeCard(a, now)); });
+  var order = live.concat(rest.slice(0, 1), d && isD(d) ? [d] : [], rest.slice(1), done);
+  renderFilters(now);
+  order.filter(function (a) { return inFilter(a, homeFilter, now); }).forEach(function (a) {
+    var c = homeCard(a, now); box.append(c);
+    // A card a filter brings in slides in (MOTION-RULES rule 7).
+    if (animate && !before["#a-" + a.id] && canMove()) replayClass(c, "panel-in");
+  });
+}
+// The filter row above the cards (LOGIC-RULES FILT). Filters with nothing in them hide; if the one a guest picked
+// empties (say nothing is live any more), the view goes back to All. With only "All" left, the row hides.
+function renderFilters(now) {
+  var row = $("filters"), list = filtersOf(settings.filters).filter(function (f) {
+    return f.show && (f.id === "all" || acts.some(function (a) { return inFilter(a, f.id, now); }));
+  });
+  if (!list.some(function (f) { return f.id === homeFilter; })) homeFilter = "all";
+  var sigNow = JSON.stringify([homeFilter, list.map(function (f) { return [f.id, f.label, acts.filter(function (a) { return inFilter(a, f.id, now); }).length]; })]);
+  row.hidden = list.length < 2;
+  if (row.getAttribute("data-sig") === sigNow) return; // unchanged: keep the buttons, so a press is never lost to a redraw
+  row.setAttribute("data-sig", sigNow);
+  row.replaceChildren();
+  list.forEach(function (f) {
+    var b = el("button", "chip"); b.type = "button"; b.setAttribute("data-filter", f.id);
+    b.setAttribute("aria-pressed", String(homeFilter === f.id));
+    b.append(document.createTextNode(f.label));
+    if (f.id !== "all") b.append(el("span", "n", String(acts.filter(function (a) { return inFilter(a, f.id, now); }).length)));
+    b.addEventListener("click", function () { homeFilter = homeFilter === f.id && f.id !== "all" ? "all" : f.id; renderCards(true); });
+    row.append(b);
+  });
 }
 
 // ---------- Activity page ----------
@@ -544,16 +615,16 @@ function adminShown() { return !$("view-admin").hidden && !$("admin-app").hidden
 
 // Title section
 var titleDraft = null;
-var TITLE_FIELDS = [["a-eyebrow", "eyebrow"], ["a-brand", "brand"], ["a-tagline", "tagline"]];
-function titleNow() { return titleDraft || { eyebrow: settings.eyebrow, brand: settings.brand, tagline: settings.tagline, bulbs: settings.bulbs }; }
+var TITLE_FIELDS = [["a-mark", "mark"], ["a-eyebrow", "eyebrow"], ["a-brand", "brand"], ["a-tagline", "tagline"]];
+function titleNow() { return titleDraft || { mark: settings.mark, eyebrow: settings.eyebrow, brand: settings.brand, tagline: settings.tagline, bulbs: settings.bulbs }; }
 var titleArea = editArea({
   name: "Title section", draft: function () { return titleDraft; },
-  fields: function () { var t = titleDraft; return { eyebrow: t.eyebrow.slice(0, 40), brand: t.brand.slice(0, 24), tagline: t.tagline.slice(0, 80), bulbs: !!t.bulbs }; },
+  fields: function () { var t = titleDraft; return { mark: t.mark.slice(0, 24), eyebrow: t.eyebrow.slice(0, 40), brand: t.brand.slice(0, 24), tagline: t.tagline.slice(0, 80), bulbs: !!t.bulbs }; },
   boxId: "t-box", saveId: "t-save", cancelId: "t-cancel", statusId: "t-status", shown: adminShown,
-  dirty: function () { return !!titleDraft && !same(titleDraft, { eyebrow: settings.eyebrow, brand: settings.brand, tagline: settings.tagline, bulbs: settings.bulbs }); },
+  dirty: function () { return !!titleDraft && !same(titleDraft, { mark: settings.mark, eyebrow: settings.eyebrow, brand: settings.brand, tagline: settings.tagline, bulbs: settings.bulbs }); },
   discard: function () { titleDraft = null; },
   redraw: function () { fillTitleInputs(true); },
-  save: function () { var t = titleDraft; return saveSettings({ eyebrow: t.eyebrow.slice(0, 40), brand: t.brand.slice(0, 24), tagline: t.tagline.slice(0, 80), bulbs: !!t.bulbs }); }
+  save: function () { var t = titleDraft; return saveSettings({ mark: t.mark.slice(0, 24), eyebrow: t.eyebrow.slice(0, 40), brand: t.brand.slice(0, 24), tagline: t.tagline.slice(0, 80), bulbs: !!t.bulbs }); }
 });
 function fillTitleInputs(force) {
   var t = titleNow();
@@ -566,49 +637,42 @@ TITLE_FIELDS.forEach(function (p) {
 });
 $("a-bulbs").addEventListener("change", function () { titleDraft = JSON.parse(JSON.stringify(titleNow())); titleDraft.bulbs = $("a-bulbs").checked; markArea(titleArea); });
 
-// Navigation bar: logo text and menu items. Rows find their item by id in the draft (rule 1).
-var navDraft = null;
-function navNow() { return navDraft || { mark: settings.mark, nav: JSON.parse(JSON.stringify(settings.nav)) }; }
-function editNav() { if (!navDraft) navDraft = navNow(); return navDraft; }
-var navArea = editArea({
-  name: "Navigation bar", draft: function () { return navDraft; },
-  fields: function () { return { mark: navDraft.mark.slice(0, 24), nav: cleanNav(navDraft.nav) }; },
-  boxId: "n-box", saveId: "n-save", cancelId: "n-cancel", statusId: "n-status", shown: adminShown,
-  dirty: function () { return !!navDraft && !same(navDraft, { mark: settings.mark, nav: settings.nav }); },
-  discard: function () { navDraft = null; },
-  redraw: function () { renderNavRows(true); },
-  save: function () { return saveSettings({ mark: navDraft.mark.slice(0, 24), nav: cleanNav(navDraft.nav) }); }
+// Home page filters: show or hide each one and rename it; the order is fixed (LOGIC-RULES FILT).
+var filterDraft = null;
+function filtersNow() { return filterDraft || filtersOf(settings.filters); }
+function editFilters() { if (!filterDraft) filterDraft = filtersNow(); return filterDraft; }
+var filterArea = editArea({
+  name: "Home page filters", draft: function () { return filterDraft; },
+  fields: function () { return { filters: cleanFilters(filterDraft) }; },
+  boxId: "f-box", saveId: "f-save", cancelId: "f-cancel", statusId: "f-status", shown: adminShown,
+  dirty: function () { return !!filterDraft && !same(filterDraft, filtersOf(settings.filters)); },
+  discard: function () { filterDraft = null; },
+  redraw: function () { renderFilterRows(true); },
+  check: function () {
+    var badOne = filterDraft.filter(function (f) { var n = f.label.trim().length; return n < FILTER_MIN || n > FILTER_MAX; })[0];
+    return badOne ? "every filter needs a label of " + FILTER_MIN + " to " + FILTER_MAX + " characters (" + (FILTERS.filter(function (f) { return f.id === badOne.id; })[0].label) + " has " + badOne.label.trim().length + ")." : "";
+  },
+  save: function () { return saveSettings({ filters: cleanFilters(filterDraft) }); }
 });
-function renderNavRows(force) {
-  var list = $("a-nav"), n = navNow();
-  if (force || !navDraft) $("a-mark").value = n.mark;
-  markArea(navArea);
-  if (!force && navDraft) return; // a draft on screen stays exactly as the admin left it (rule 2)
+function cleanFilters(list) { return list.map(function (f) { return { id: f.id, show: !!f.show, label: f.label.trim().slice(0, FILTER_MAX) }; }); }
+function renderFilterRows(force) {
+  var list = $("a-filters");
+  markArea(filterArea);
+  if (!force && filterDraft) return; // a draft on screen stays exactly as the admin left it (rule 2)
   list.replaceChildren();
-  n.nav.forEach(function (item, i) {
-    var li = el("li", "nav-row");
-    var cur = function () { return editNav().nav.filter(function (x) { return x.id === item.id; })[0]; };
-    var show = el("input"); show.type = "checkbox"; show.checked = item.show; show.setAttribute("aria-label", "Show " + item.label);
-    show.style.cssText = "width:22px;height:22px;accent-color:var(--bulb);margin:0 6px";
-    show.addEventListener("change", function () { cur().show = show.checked; markArea(navArea); });
-    var name = el("input"); name.type = "text"; name.value = item.label; name.maxLength = 20; name.setAttribute("aria-label", "Menu label");
-    name.addEventListener("input", function () { cur().label = name.value || "Untitled"; markArea(navArea); });
-    if (item.auto) { name.value = "Draws (one link each, uses its name)"; name.disabled = true; }
-    var move = function (by) {
-      var d = editNav(), me = cur(), at = d.nav.indexOf(me), to = at + by;
-      if (at < 0 || to < 0 || to >= d.nav.length) return;
-      d.nav[at] = d.nav[to]; d.nav[to] = me;
-      renderNavRows(true); markArea(navArea);
-      glow($("a-nav").children[to]); // the moved menu item glows in its new place (MOTION-RULES rule 4)
-    };
-    var up = el("button", "icon-btn", "↑"); up.type = "button"; up.setAttribute("aria-label", "Move up"); up.disabled = i === 0;
-    up.addEventListener("click", function () { move(-1); });
-    var down = el("button", "icon-btn", "↓"); down.type = "button"; down.setAttribute("aria-label", "Move down"); down.disabled = i === n.nav.length - 1;
-    down.addEventListener("click", function () { move(1); });
-    li.append(show, name, up, down); list.append(li);
+  filtersNow().forEach(function (f) {
+    var F = FILTERS.filter(function (x) { return x.id === f.id; })[0];
+    var li = el("li", "nav-row filter-row" + (f.show ? "" : " off"));
+    var cur = function () { return editFilters().filter(function (x) { return x.id === f.id; })[0]; };
+    var show = el("input"); show.type = "checkbox"; show.checked = f.show; show.disabled = !!F.fixed;
+    show.setAttribute("aria-label", "Show the " + F.label + " filter on the home page");
+    show.addEventListener("change", function () { cur().show = show.checked; li.classList.toggle("off", !show.checked); markArea(filterArea); });
+    var name = el("input"); name.type = "text"; name.value = f.label; name.maxLength = FILTER_MAX; name.disabled = !!F.fixed;
+    name.setAttribute("aria-label", "Label for the " + F.label + " filter");
+    name.addEventListener("input", function () { cur().label = name.value; markArea(filterArea); });
+    li.append(show, name, el("span", "meta what", F.what)); list.append(li);
   });
 }
-$("a-mark").addEventListener("input", function () { editNav().mark = $("a-mark").value; markArea(navArea); });
 
 // Venues: rename, add, remove. A venue in use can't be removed until its activities move (rule 6).
 var venueDraft = null;
@@ -662,7 +726,7 @@ $("a-add-venue").addEventListener("click", function () {
 document.querySelector("#gm-guide details").addEventListener("toggle", function (e) { if (e.target.open && canMove()) replayClass($("gm-guide-steps"), "panel-in"); });
 PAGES.push({
   bar: "admin-savebar", shown: adminShown,
-  areas: function () { return [titleArea, navArea, venueArea, editorArea, actStageArea]; },
+  areas: function () { return [titleArea, filterArea, venueArea, editorArea, actStageArea]; },
   check: function () {
     if (effActs().filter(function (a) { return a.type === "draw"; }).length > 1) return "there can only be one 50/50. Undo one of them.";
     return venueArea.dirty() ? venueArea.check() : "";
@@ -671,7 +735,7 @@ PAGES.push({
   // into it) can't land without each other.
   save: function () {
     var batch = writeBatch(db), sf = {}, n = 0, claims = false;
-    [titleArea, navArea, venueArea].forEach(function (o) { if (o.dirty()) { Object.assign(sf, o.fields()); n++; } });
+    [titleArea, filterArea, venueArea].forEach(function (o) { if (o.dirty()) { Object.assign(sf, o.fields()); n++; } });
     if (n) {
       var sref = doc(db, "site", "settings"); sf.updatedAt = serverTimestamp();
       if (settingsExists) batch.update(sref, sf);
@@ -688,7 +752,7 @@ PAGES.push({
       } else batch.delete(doc(db, "activities", st.id));
     });
     return batch.commit().then(function () {
-      [titleArea, navArea, venueArea].forEach(function (o) { if (o.dirty()) { o.discard(); o.appliedValue = null; o.redraw(); ok(o.statusId, "Saved. Every screen shows it now."); markArea(o); } });
+      [titleArea, filterArea, venueArea].forEach(function (o) { if (o.dirty()) { o.discard(); o.appliedValue = null; o.redraw(); ok(o.statusId, "Saved. Every screen shows it now."); markArea(o); } });
       actStage = {}; renderActList(); ok("m-done", "");
       return "Saved " + n + " change" + (n > 1 ? "s" : "") + ". Every screen shows it now.";
     }, function (err) {
@@ -714,7 +778,7 @@ var FOLD_KEY = "livenite-folds";
 function foldState() { try { return JSON.parse(localStorage.getItem(FOLD_KEY) || "{}"); } catch (e) { return {}; } }
 function setupFolds() {
   var saved = foldState();
-  ["t-box", "n-box", "demo-box", "v-box", "acts-box"].forEach(function (id) {
+  ["t-box", "f-box", "demo-box", "v-box", "acts-box"].forEach(function (id) {
     var box = $(id); if (!box || box.classList.contains("foldable")) return;
     var h = box.querySelector("h3"), head = h.closest(".section-head") || h;
     box.classList.add("foldable"); head.classList.add("fold-head");
@@ -731,7 +795,7 @@ function setupFolds() {
   });
 }
 setupFolds();
-function renderAdmin() { fillTitleInputs(); renderNavRows(); renderVenueRows(); renderActList(); }
+function renderAdmin() { fillTitleInputs(); renderFilterRows(); renderVenueRows(); renderActList(); }
 
 // ---------- Admin: activities editor ----------
 var editing = null, isNew = false, delArmed = false;
@@ -776,8 +840,28 @@ function formActivity() {
     venue: $("m-venue").value, host: $("m-host").value.trim(), style: $("m-look").value, graphic: $("m-graphic").value,
     hasManager: $("m-hasgm").checked, manager: $("m-gm").value.trim(), winners: editing ? editing.winners || [] : [],
     slots: editing && editing.slots && editing.slots.length ? editing.slots : $("m-type").value === "tickets" ? newSlots(10) : [],
-    resultsFinal: editing ? !!editing.resultsFinal : false
+    resultsFinal: editing ? !!editing.resultsFinal : false,
+    menuShow: $("m-menushow").checked, menuText: $("m-menutext").value.trim()
   };
+}
+// The 50/50 and Draws get menu settings: a tick and a required menu button text of 5 to 14 characters.
+function markMenuFields() {
+  var special = !!SPECIAL[$("m-type").value], on = $("m-menushow").checked, n = $("m-menutext").value.trim().length;
+  $("m-menu").hidden = !special; $("m-menutext-field").hidden = !on;
+  $("m-menucount").textContent = n + " / " + MENU_MAX + " characters (at least " + MENU_MIN + ")";
+  $("m-menucount").classList.toggle("short", n < MENU_MIN);
+  $("m-menutext").classList.toggle("bad-in", special && on && n < MENU_MIN);
+}
+// The menu line in Activities: the menu as it will be with everything applied. It changes when Apply is pressed,
+// not while typing, and glows when it does (MOTION-RULES rule 4).
+var menuLineWas = null;
+function renderMenuLine() {
+  var m = menuModel(effActs()), box = $("m-menuprev");
+  var h = "Menu: " + menuText(m).join(" · ") + (m.fold ? "\nDraws ▾ opens: " + m.tickets.map(menuLabel).join(" · ") : "");
+  if (box.textContent === h) return;
+  box.textContent = h;
+  if (menuLineWas !== null && menuLineWas !== h) glow(box);
+  menuLineWas = h;
 }
 function renderPreview() { $("m-preview").replaceChildren(cardFor(formActivity(), Date.now(), { static: true, heading: "h3" })); }
 function renderActList() {
@@ -816,6 +900,7 @@ function renderActList() {
   if (!rows.length) list.append(el("li", "meta", "No activities yet. Add one, or load the sample night to try things out."));
   $("acts-box").classList.toggle("dirty", Object.keys(actStage).length > 0 || (!!editorShown && editorArea.dirty()));
   $("m-clear").hidden = !acts.length;
+  renderMenuLine();
 }
 // The editor's current values, compared with what it opened with to tell whether anything changed.
 var editorBase = null;
@@ -823,7 +908,8 @@ function editorValues() {
   return {
     title: $("m-title").value.trim(), tag: $("m-tag").value.trim(), type: $("m-type").value, venue: $("m-venue").value,
     start: new Date($("m-start").value).getTime(), len: parseInt($("m-len").value, 10), host: $("m-host").value.trim(),
-    style: $("m-look").value, graphic: $("m-graphic").value, hasManager: $("m-hasgm").checked, manager: $("m-gm").value.trim()
+    style: $("m-look").value, graphic: $("m-graphic").value, hasManager: $("m-hasgm").checked, manager: $("m-gm").value.trim(),
+    menuShow: $("m-menushow").checked, menuText: $("m-menutext").value.trim()
   };
 }
 // The values the editor opened with: the applied ones if this activity already has applied changes.
@@ -865,6 +951,7 @@ function setEditorValues(v) {
   $("m-start").value = toLocalInput(v.start); $("m-len").value = v.len; $("m-host").value = v.host;
   $("m-hasgm").checked = v.hasManager; $("m-gm").value = v.manager; $("m-gm-field").hidden = !v.hasManager;
   $("m-look").value = v.style; fillGraphics(v.graphic);
+  $("m-menushow").checked = v.menuShow; $("m-menutext").value = v.menuText; markMenuFields();
 }
 // Opening another activity while this one has changes not applied yet asks first (rule 4).
 function openEditorSafely(a, key) {
@@ -883,7 +970,7 @@ function openEditor(a, key) {
   var drawOpt = $("m-type").querySelector('option[value="draw"]');
   drawOpt.disabled = !!taken;
   drawOpt.textContent = taken ? "50/50 (already: " + taken.title + ")" : "50/50 (special, only one)";
-  $("m-type").querySelector('option[value="tickets"]').textContent = "Draws (special, gets its own menu link)";
+  $("m-type").querySelector('option[value="tickets"]').textContent = "Draws (special, can have a menu button)";
   $("m-type").value = a ? a.type : "game";
   fillVenueOptions(a ? a.venue : VENUES.stage ? "stage" : "");
   $("m-start").value = toLocalInput(a ? startOf(a) : Math.ceil(Date.now() / (15 * MIN)) * 15 * MIN);
@@ -894,6 +981,9 @@ function openEditor(a, key) {
   $("m-gm-field").hidden = !$("m-hasgm").checked;
   $("m-look").value = a ? a.style : STYLES[acts.length % STYLES.length].id;
   fillGraphics(a ? a.graphic || "suggest" : "suggest");
+  $("m-menushow").checked = a ? menuOn(a) : true;
+  $("m-menutext").value = a ? (String(a.menuText || "").trim() || (SPECIAL[a.type] ? defaultMenuText(a) : "")) : "";
+  markMenuFields();
   $("m-status").classList.remove("unsaved"); ok("m-status", "");
   panelIn($("m-editor"));
   // A new activity counts as unsaved from the start: leaving would lose it.
@@ -913,17 +1003,25 @@ $("m-hasgm").addEventListener("change", function () { $("m-gm-field").hidden = !
 $("m-cancel").addEventListener("click", closeEditor);
 ["m-title", "m-tag", "m-start", "m-len", "m-host", "m-gm"].forEach(function (id) { $(id).addEventListener("input", function () { renderPreview(); editorArea.mark(); }); });
 ["m-venue", "m-look", "m-graphic", "m-hasgm"].forEach(function (id) { $(id).addEventListener("change", function () { renderPreview(); editorArea.mark(); }); });
+$("m-menushow").addEventListener("change", function () { markMenuFields(); editorArea.mark(); });
+$("m-menutext").addEventListener("input", function () { markMenuFields(); editorArea.mark(); });
 // Name and type drive the suggestion: refresh its label, keep whatever the admin picked.
 $("m-title").addEventListener("input", function () { fillGraphics($("m-graphic").value); renderPreview(); });
-$("m-type").addEventListener("change", function () { fillGraphics($("m-graphic").value); renderPreview(); editorArea.mark(); });
+$("m-type").addEventListener("change", function () {
+  // The 50/50's menu button text starts as "50/50"; it can be changed.
+  if ($("m-type").value === "draw" && !$("m-menutext").value.trim()) $("m-menutext").value = "50/50";
+  markMenuFields(); fillGraphics($("m-graphic").value); renderPreview(); editorArea.mark();
+});
 // Saves only the fields the editor shows and the admin changed (rule 5), so a winner or ticket
 // added on a game screen while the editor was open is never wiped out.
-var EDITOR_FIELDS = { title: "title", tag: "tag", type: "type", venue: "venue", host: "host", style: "style", graphic: "graphic", hasManager: "hasManager", manager: "manager" };
+var EDITOR_FIELDS = { title: "title", tag: "tag", type: "type", venue: "venue", host: "host", style: "style", graphic: "graphic", hasManager: "hasManager", manager: "manager", menuShow: "menuShow", menuText: "menuText" };
 $("m-form").addEventListener("submit", function (e) {
   e.preventDefault();
   if (!$("m-title").value.trim()) { setStatus("m-status", "Give the activity a name.", true); return; }
   if (!isFinite(new Date($("m-start").value).getTime())) { setStatus("m-status", "Pick a start date and time.", true); return; }
   if ($("m-type").value === "draw" && otherDraw(editing)) { setStatus("m-status", "There's already a 50/50 (" + otherDraw(editing).title + "). There can only be one.", true); return; }
+  var mt = $("m-menutext").value.trim().length;
+  if (SPECIAL[$("m-type").value] && $("m-menushow").checked && (mt < MENU_MIN || mt > MENU_MAX)) { setStatus("m-status", "Can't apply: the menu button text needs " + MENU_MIN + " to " + MENU_MAX + " characters (it has " + mt + "). Or untick Show Navigation Button in the Menu.", true); return; }
   if ($("m-hasgm").checked && !$("m-gm").value.trim()) { setStatus("m-status", "Add the game manager's name, or switch the game manager off.", true); return; }
   var len = parseInt($("m-len").value, 10);
   if (!(len >= 5 && len <= 720)) { setStatus("m-status", "Length must be between 5 and 720 minutes (12 hours).", true); return; }
@@ -937,7 +1035,7 @@ $("m-form").addEventListener("submit", function (e) {
     staged = { kind: "new", values: v, act: f, doc: toDoc(f), becomesDraw: v.type === "draw", title: v.title };
   } else {
     var fields = {};
-    Object.keys(EDITOR_FIELDS).forEach(function (k) { if (v[k] !== editorBase[k]) fields[EDITOR_FIELDS[k]] = k === "title" ? v[k].slice(0, 60) : k === "tag" ? v[k].slice(0, 80) : v[k]; });
+    Object.keys(EDITOR_FIELDS).forEach(function (k) { if (/^menu/.test(k) && !SPECIAL[v.type]) return; if (v[k] !== editorBase[k]) fields[EDITOR_FIELDS[k]] = k === "title" ? v[k].slice(0, 60) : k === "tag" ? v[k].slice(0, 80) : v[k]; });
     // A new start or length is a new schedule, so any "moved on the night" note goes.
     if (v.start !== editorBase.start) fields.start = Timestamp.fromMillis(v.start);
     if (v.len !== editorBase.len) fields.length = v.len;
@@ -2023,7 +2121,7 @@ function route(scroll) {
   var changedView = next !== view;
   view = next;
   if (a) renderDetail(a);
-  if (showAdmin && isAdmin) { if (changedView) renderAdmin(); else { fillTitleInputs(); renderNavRows(); renderVenueRows(); if (!editing || byId(editing.id)) renderActList(); else closeEditor(); } }
+  if (showAdmin && isAdmin) { if (changedView) renderAdmin(); else { fillTitleInputs(); renderFilterRows(); renderVenueRows(); if (!editing || byId(editing.id)) renderActList(); else closeEditor(); } }
   if (rs) renderRunSheet(changedView);
   if (gm) { renderGM(gm); if (changedView) ["gm-time-status", "gm-win-status", "gm-pot-status", "gm-draws-status"].forEach(function (id) { ok(id, ""); }); }
   markPageBars();
@@ -2087,6 +2185,7 @@ function connect() {
       if (typeof d.bulbs === "boolean") settings.bulbs = d.bulbs;
       settings.eventStart = toMillis(d.eventStart); settings.eventEnd = toMillis(d.eventEnd);
       if (Array.isArray(d.venues) && d.venues.length) settings.venues = d.venues.map(function (v) { return { id: String(v.id || ""), name: String(v.name || "") }; });
+      if (Array.isArray(d.filters)) settings.filters = d.filters.map(function (f) { return { id: String((f && f.id) || ""), show: !(f && f.show === false), label: String((f && f.label) || "") }; });
       if (Array.isArray(d.nav) && d.nav.length) settings.nav = d.nav.map(function (n) { return { id: String(n.id || ""), label: String(n.label || ""), href: String(n.href || ""), show: !!n.show, auto: !!n.auto }; });
     }
     setVenues(settings.venues);

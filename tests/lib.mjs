@@ -25,7 +25,7 @@ export async function launch(extraArgs = [], { motion = false } = {}) {
   browser.newContext = async (opts = {}) => {
     const { folds, ...rest } = opts;
     const ctx = await newContext(motion ? rest : { reducedMotion: "reduce", ...rest });
-    if (folds !== "default") await ctx.addInitScript(() => { try { if (!localStorage.getItem("livenite-folds")) localStorage.setItem("livenite-folds", JSON.stringify({ "t-box": true, "n-box": true, "demo-box": true, "v-box": true, "acts-box": true })); } catch (e) {} });
+    if (folds !== "default") await ctx.addInitScript(() => { try { if (!localStorage.getItem("livenite-folds")) localStorage.setItem("livenite-folds", JSON.stringify({ "t-box": true, "f-box": true, "demo-box": true, "v-box": true, "acts-box": true })); } catch (e) {} });
     return ctx;
   };
   browser.newPage = async (opts) => (await browser.newContext(opts)).newPage();

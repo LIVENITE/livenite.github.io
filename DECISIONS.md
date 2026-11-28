@@ -159,13 +159,13 @@ Dates before November 2 are approximate: those decisions were made in conversati
 - Tabs at the top of both pages make switching one tap each way. Switching with unsaved changes asks first.
 
 **Admin panels fold** (Nov 17, 2026)
-- Title section, Navigation bar, Demo mode, Venues and Activities each fold on their heading, independently (not an accordion, so Activities can stay open while another panel is open too).
+- Title section, Home page filters (was Navigation bar until Nov 28), Demo mode, Venues and Activities each fold on their heading, independently (not an accordion, so Activities can stay open while another panel is open too).
 - Activities starts open and the rest folded, because Activities is used most. Each browser remembers which panels were left open.
 - A folded panel with changes says "Unsaved changes" on its heading, so nothing is hidden by folding.
 
 **Apply, then Save all on every screen** (Nov 17, 2026)
 - Admin and the game screens now work like the run sheet: each box has Apply and Undo, and a save bar at the bottom has Save all and Cancel.
-- On Admin, Save all saves the title section, navigation bar, venues and all applied activity changes (including new and deleted activities) in one step. Deleting an activity takes two taps, then waits for Save all.
+- On Admin, Save all saves the title section, home page filters (was navigation bar), venues and all applied activity changes (including new and deleted activities) in one step. Deleting an activity takes two taps, then waits for Save all.
 - On game screens, Save all saves each applied box in turn (time, winners, 50/50 pot, winning tickets).
 - Claimed ticks still save instantly. Load sample night and Clear all still act straight away, but only once applied changes are saved or cancelled.
 - Why: one consistent way of saving across the site (DATA-RULES.md rule 4).
@@ -212,6 +212,14 @@ Dates before November 2 are approximate: those decisions were made in conversati
 - The whole design was reworked to follow them on Nov 14 (design preview Version 18), replacing the earlier run sheet animations and the preview-only speed switch. Details are in LOGIC-RULES.md, section MOT.
 - Nov 16: slides are now built by moving the real items, not with the browser's View Transitions, which ignored taps while they played (Save all pressed straight after Apply was lost). No animation may block a tap (MOTION-RULES rule 5).
 - Accepted trade-off: the wide stripe on a selected run sheet block leaves less room for its name, so short blocks show a shortened name while selected.
+
+**The menu builds itself; home page filters** (Nov 28, 2026)
+- The Admin "Navigation bar" panel didn't do anything useful, so it's gone. The menu is always Tonight, then the 50/50, then each Draws.
+- Each Draws and the 50/50 has "Show Navigation Button in the Menu" in its editor. When ticked, a menu button text of 5 to 14 characters is required (not optional), so the menu always fits. Three or more Draws fold into "Draws ▾", which lists the menu button texts (no times, to keep it simple).
+- The logo text moved into the Title section.
+- In the Admin editor, the menu line updates when Apply is pressed, not while typing; guests see changes after Save all.
+- Home page filters (option A, by type): All, Live now, Game Results (Draws, the 50/50 and games with winners), Games, Music, Social, Challenges, Draws. "Music & social" was rejected as one filter. No "Coming up" filter. Empty filters hide. Fixed order; admins can hide or rename each one in a new "Home page filters" panel, with Apply and Save all.
+- Settled from the "Menu and filters" mock-up and its comments.
 
 **Nothing goes live without asking first** (ongoing)
 - Changes are made and tested in the design preview first. Publishing to the live site, or changing the live database rules, happens only after an explicit go-ahead.

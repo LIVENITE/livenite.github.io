@@ -119,13 +119,47 @@ Start is inclusive and end is exclusive.
 **LINEUP-3. Event times line.** When both event times are set, the home page shows "[Day, Mon D] · [start] – [end]" under the tagline. Otherwise it shows nothing.
 *Code:* `renderChrome()`, `fullWhen()`. *Check:* `preview-run-sheet`, `emu-run-sheet`.
 
-**LINEUP-4. Menu.**
-- Items show in the admin's order, and hidden items are skipped.
-- "50/50" appears only if a 50/50 activity exists, and links to it.
-- "Draws": one link per Draws activity, named after it and in start order. With more than two, they fold into a "Draws ▾" dropdown.
+**LINEUP-4. Menu.** The menu builds itself; there are no menu settings in Admin. See MENU.
 - The current page's item is highlighted. Any admin screen highlights Admin.
 
 *Code:* `renderChrome()`, `highlight()`.
+
+**LINEUP-5. Logo text.** The text at the top left of every page is set in Admin's Title section ("Logo text", up to 24 characters).
+*Code:* `titleArea`. *Check:* `preview-save-rules`.
+
+---
+
+## MENU: the menu builds itself
+
+**MENU-1. Items.** Tonight, then the 50/50, then each Draws in start order. Only activities with "Show Navigation Button in the Menu" ticked get a button. The 50/50 button needs a 50/50 activity to exist. The Admin button stays on the right.
+
+**MENU-2. Settings live on the activity.** The 50/50 and Draws editors have a "Show Navigation Button in the Menu" tick (ticked by default). When it's ticked, a **menu button text of 5 to 14 characters is required**: Apply refuses anything else ("needs 5 to 14 characters (it has N)"). Unticking hides the text box. Other types have no menu settings, and none are saved for them.
+- The text box starts from the saved menu text. Activities saved before menu text existed start from their name cut to 14 characters, and the 50/50 starts from "50/50". A new Draws starts empty and must be filled in.
+- Saved as `menuShow` and `menuText` on the activity (database rules: `menuShow` true/false, `menuText` at most 14 characters; the 5-character minimum is checked on the page).
+
+**MENU-3. Three or more Draws fold.** With one or two Draws in the menu, each gets its own button. With three or more, they fold into "Draws ▾", which lists each one's menu button text (no times). The 50/50 never folds.
+
+**MENU-4. The menu line in Admin.** Activities shows "Menu: …", with "Draws ▾ opens: …" on a second line when folded. It shows the menu with every applied change, changes when Apply is pressed (not while typing), and glows when it does (MOT-3). Guests' menu changes only after Save all.
+
+*Code:* `menuModel()`, `menuLabel()`, `renderChrome()`, `markMenuFields()`, `renderMenuLine()`. *Check:* `preview-menu-filters`, `database-rules`.
+
+---
+
+## FILT: home page filters
+
+**FILT-1. The filters, in a fixed order:** All, Live now, Game Results, Games, Music, Social, Challenges, Draws.
+- **Live now:** activities on right now.
+- **Game Results:** a Draws with at least one ticket number entered, or any activity with winners listed (the 50/50 once its winner is in, games such as PLINKO).
+- **Games, Music, Social, Challenges:** activities of that type.
+- **Draws:** Draws activities and the 50/50.
+
+**FILT-2. Empty filters hide.** A filter with nothing in it doesn't show. If the filter a guest picked empties (say nothing is live any more, or an admin hides it), the view goes back to All. With only All left, the whole row hides. Each filter shows its count; tapping the chosen filter again goes back to All.
+
+**FILT-3. Admin "Home page filters".** One row per filter: a Show tick and a label (2 to 16 characters; Apply refuses anything else). All is always shown and can't be renamed. Apply, then Save all, like every box (SAVE). Saved as `filters` in the site settings (database rules: a list of at most 12).
+
+**FILT-4. Motion.** Filters press in; the chosen one turns white (MOT-1, MOT-2). Cards a filter brings in slide in (MOT-5). The cards are redrawn; the filter buttons are only redrawn when their labels or counts change, so a tap is never lost.
+
+*Code:* `FILTERS`, `filtersOf()`, `inFilter()`, `hasResults()`, `renderFilters()`, `renderCards()`, `filterArea`. *Check:* `preview-menu-filters`, `preview-save-rules`, `preview-motion`, `database-rules`.
 
 ---
 
@@ -408,7 +442,7 @@ The database checks EVT-3 against the event times after the save.
 
 ## ADMIN: Admin page layout
 
-**ADMIN-1. Panels fold.** Title section, Navigation bar, Demo mode (previews only), Venues and Activities each fold on their heading (▸ / ▾), independently. For a new visitor, Activities starts open and the rest start folded; each browser remembers which were left open (`localStorage` key `livenite-folds`). A folded panel shows only its heading (Activities' Add activity and Clear all appear once it's unfolded). A folded panel with changes shows "Unsaved changes" on its heading (Demo mode shows "On" when it's on); the save bar also names panels with changes not applied. Unfolding slides the panel's contents in (MOTION-RULES rule 7).
+**ADMIN-1. Panels fold.** Title section, Home page filters, Demo mode (previews only), Venues and Activities each fold on their heading (▸ / ▾), independently. For a new visitor, Activities starts open and the rest start folded; each browser remembers which were left open (`localStorage` key `livenite-folds`). A folded panel shows only its heading (Activities' Add activity and Clear all appear once it's unfolded). A folded panel with changes shows "Unsaved changes" on its heading (Demo mode shows "On" when it's on); the save bar also names panels with changes not applied. Unfolding slides the panel's contents in (MOTION-RULES rule 7).
 
 *Code:* `setupFolds()`, `cards.css` (`.panel.foldable`). *Check:* `preview-save-rules`.
 
@@ -419,7 +453,7 @@ The database checks EVT-3 against the event times after the save.
 ## SAVE: Apply, then Save all (every screen)
 
 **SAVE-1. Boxes apply; the save bar saves.** (`DATA-RULES.md` rule 4, "Screens with one shared Save".)
-- Every edit box has **Apply** and **Undo**: Admin's title section, navigation bar and venues; the game screens' time, winners, 50/50 pot and winning tickets. (The run sheet's are in EVT-2a and RS.)
+- Every edit box has **Apply** and **Undo**: Admin's title section, home page filters and venues; the game screens' time, winners, 50/50 pot and winning tickets. (The run sheet's are in EVT-2a and RS.)
 - Apply checks the box (its own rules, such as a blank venue name or more than 50 winners) and refuses with "Can't apply: …" and nothing staged; otherwise it stages the box. A change after Apply needs Apply again.
 - Messages: "Press Apply to use these changes." before Apply; "Applied. Press Save all at the bottom to save." after.
 - Each screen has a save bar at the bottom (`#admin-savebar`, `#gm-savebar`): "N unsaved changes", **Save all**, **Cancel**. Save all is refused with "Apply or undo the changes in … first." while any box has changes not applied, and with "Can't save: …" when a check across boxes fails. Cancel drops every box's changes.
@@ -428,7 +462,7 @@ The database checks EVT-3 against the event times after the save.
 
 *Code:* `editArea()`, `applyArea()`, `undoArea()`, `markArea()`, `markPageBars()`, `runPageSave()`, `PAGES`. *Check:* `preview-save-rules`.
 
-**SAVE-2. Admin saves in one step.** Save all on Admin writes the title section, navigation bar, venues and every applied activity change (new, edited, deleted) in one batch, so related changes (say, a new venue and an activity moved into it) can't land without each other.
+**SAVE-2. Admin saves in one step.** Save all on Admin writes the title section, home page filters, venues and every applied activity change (new, edited, deleted) in one batch, so related changes (say, a new venue and an activity moved into it) can't land without each other.
 - The activity editor's **Apply** stages the activity (closing the editor). Its row then shows "Unsaved change", "New, unsaved" or "Will be deleted when you press Save all", with **Undo**. Reopening it shows the applied values. **Cancel** in the editor closes it without applying.
 - Delete takes two taps, then waits for Save all (DATA-RULES rule 6). Deleting an activity that was never saved just removes it.
 - Checks across boxes at Save all: only one 50/50 among the activities as they'll be, and no removed venue still used by an activity as it'll be.
@@ -449,7 +483,7 @@ The database checks EVT-3 against the event times after the save.
 **ACC-1. Guests** can read activities, site settings and the 50/50 pot, without logging in.
 **ACC-2. Admins** are logged-in users with a document at `managers/{uid}`. Only admins can create, update or delete activities, save site settings, save the pot, and read pot history. No one can add themselves to the admin list from a page.
 **ACC-3. Field checks.** The database checks every saved activity's fields (types, sizes, allowed fields) whatever the page sends, and requires `updatedAt` to be the server's time.
-*Code:* `firestore.rules`. *Check:* `database-rules` (80 checks).
+*Code:* `firestore.rules`. *Check:* `database-rules` (86 checks; menu settings and filters added Nov 28).
 
 **ACC-4. Game managers** (planned): see TODO.md.
 
@@ -552,3 +586,4 @@ How screens respond to taps, following MOTION-RULES.md. Rule numbers in brackets
 - **2026-11-17:** New ADMIN-1: Admin panels fold, remembered per browser.
 - **2026-11-17:** New ADMIN-2: Settings | Run sheet tabs replace "Open the run sheet" and "Back to Admin".
 - **2026-11-17:** ADMIN-2: "Logged in as … Log out" sits above the tabs on both Admin pages; logging out with unsaved changes asks first.
+- **2026-11-28:** New MENU and FILT sections, from the "Menu and filters" mock-up. The menu builds itself (Tonight, 50/50, Draws) from each activity's "Show Navigation Button in the Menu" and required 5–14 character menu text; three or more Draws fold into "Draws ▾". The Navigation bar panel is gone; logo text moved to the Title section (LINEUP-4, new LINEUP-5). New home page filters with an Admin "Home page filters" box (ADMIN-1, SAVE-1, SAVE-2 updated). Database rules allow `menuShow`, `menuText` and `filters` (ACC-3).
