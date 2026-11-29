@@ -4,7 +4,7 @@ Standing rules for how every screen edits, saves and deletes data. Every new fea
 
 Words used here:
 - **Record**: one saved thing in the database, like one activity, the 50/50 pot or the site settings.
-- **Edit area**: one panel or form where something is changed, like the Venues panel or the activity editor.
+- **Edit area**: one panel or form where something is changed, like the Venues panel or an open activity in the Activities list.
 - **Draft**: changes shown on screen that haven't been saved yet.
 
 ---

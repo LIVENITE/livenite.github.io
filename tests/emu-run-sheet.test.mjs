@@ -2,7 +2,7 @@
 import http from "node:http";
 import { readFileSync, existsSync, statSync, mkdirSync } from "node:fs";
 import { join, extname } from "node:path";
-import { REPO, OUT, launch } from "./lib.mjs";
+import { REPO, OUT, launch, loadSample } from "./lib.mjs";
 
 const SITE = REPO;
 const HERE = new URL(".", import.meta.url).pathname;
@@ -73,7 +73,7 @@ async function login(p) {
 }
 
 const A = await open("/#admin", DESK); await login(A);
-await A.click("#m-sample");
+await loadSample(A);
 const G = await open("/", PHONE);
 check(await waitFor(G, () => document.querySelectorAll("#cards > a").length >= 12), "sample night loads (with its event times) under the new rules");
 check(await waitFor(G, () => !document.getElementById("event-when").hidden && /AM|PM/.test(document.getElementById("event-when").textContent)), "guest home shows event times: ");

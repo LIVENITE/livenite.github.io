@@ -1,6 +1,6 @@
 // DATA-RULES checklist against the design preview (single page; multi-phone and offline run on the emulator).
 // Every box has Apply (stages its changes) and Undo; the save bar at the bottom has Save all and Cancel (rule 4).
-import { PREVIEW, launch, saveAll } from "./lib.mjs";
+import { PREVIEW, launch, saveAll, actRow, openAct, fld, ctl } from "./lib.mjs";
 const f = PREVIEW;
 const b = await launch();
 const errs = []; let fail = 0; const ck = (ok, n) => { console.log(ok ? "PASS" : "FAIL", n); if (!ok) fail++; };
@@ -60,14 +60,19 @@ ck((await p.inputValue("#a-tagline")) === "Draft tagline", "Stay keeps the draft
 await p.click("#view-admin a.back"); await p.click("#leave-go"); await p.waitForTimeout(300);
 ck(!(await p.isVisible("#view-admin")) && (await txt("#tagline")) !== "Draft tagline", "Leave without saving discards and leaves");
 
-// Activity editor: Apply stages only the edited fields; switching away with changes not applied asks.
+// Activities accordion: Apply stages only the edited fields and keeps the row open; folding with changes not applied
+// asks first; several rows can be open at once.
 await p.goto(f + "#admin"); await p.waitForTimeout(300);
-await p.locator(".act-row", { hasText: "PLINKO" }).getByRole("button", { name: "Edit" }).click();
-await p.fill("#m-tag", "Win a vacuum!");
-await p.locator(".act-row", { hasText: "CORNHOLE" }).getByRole("button", { name: "Edit" }).click();
-ck(await p.isVisible("#leave-bar"), "opening another activity with changes not applied asks first");
-await p.click("#leave-stay"); await p.click("#m-apply"); await p.waitForTimeout(200);
-ck((await txt("#m-done")).startsWith("Applied") && (await p.locator(".act-row", { hasText: "PLINKO" }).innerText()).includes("Unsaved change"), "editor Apply stages the change and marks the row");
+let pk = await openAct(p, "PLINKO");
+await fld(pk, "m-tag").fill("Win a vacuum!");
+let ch = await openAct(p, "CORNHOLE");
+ck(await p.locator(".acc-row.open").count() === 2 && await p.isHidden("#leave-bar"), "opening another activity keeps the first open, no question");
+await pk.locator(".acc-head .n b").click(); await p.waitForTimeout(80);
+ck(await p.isVisible("#leave-bar") && (await txt("#leave-go")) === "Lose your changes", "folding an activity with changes not applied asks: Stay, or Lose your changes");
+await p.click("#leave-stay"); await p.waitForTimeout(300);
+await ctl(pk, "apply").click(); await p.waitForTimeout(200);
+ck(await pk.evaluate((r) => r.classList.contains("open")) && (await pk.locator(".staged-note").innerText()) === "Unsaved change", "Apply stages the change, keeps the row open and tags its heading");
+await ch.locator(".acc-head .n b").click(); await p.waitForTimeout(400);
 // Applied activity changes save together with a title change.
 await p.fill("#a-tagline", "Together"); await p.click("#t-save");
 ck((await bar()).includes("2 unsaved changes"), "two applied changes counted: " + (await bar()).slice(0, 30));
@@ -75,18 +80,31 @@ await saveAll(p);
 await p.goto(f + "#"); await p.waitForTimeout(200);
 const plinko = await p.locator("#cards a", { hasText: "PLINKO" }).innerText();
 ck(plinko.includes("Win a vacuum!") && plinko.includes("Priya S.") && (await txt("#tagline")) === "Together", "Save all saved the tagline and the activity, winners untouched");
-// Reopening an activity with applied changes shows them; Undo on its row drops them.
+// Undo: first back to the last Apply, then back to what's saved. A folded row's Undo drops its applied change.
 await p.goto(f + "#admin"); await p.waitForTimeout(300);
-await p.locator(".act-row", { hasText: "CORNHOLE" }).getByRole("button", { name: "Edit" }).click();
-await p.fill("#m-title", "CORN TOSS"); await p.click("#m-apply"); await p.waitForTimeout(150);
-await p.locator(".act-row", { hasText: "CORN TOSS" }).getByRole("button", { name: "Edit" }).click();
-ck((await p.inputValue("#m-title")) === "CORN TOSS" && !(await txt("#m-status")).startsWith("Press"), "reopening shows the applied change");
-await p.click("#m-cancel"); await p.waitForTimeout(300);
-await p.locator(".act-row", { hasText: "CORN TOSS" }).getByRole("button", { name: "Undo" }).click();
-ck(await p.locator(".act-row", { hasText: "CORNHOLE" }).count() === 1 && (await bar()).includes("No unsaved"), "Undo on the row drops the applied change");
+ch = await openAct(p, "CORNHOLE");
+await fld(ch, "m-title").fill("CORN TOSS"); await ctl(ch, "apply").click(); await p.waitForTimeout(150);
+await fld(ch, "m-title").fill("CORN TOSS!!");
+ck((await ch.locator(".acc-status").innerText()).startsWith("Press Apply"), "typing after Apply shows Press Apply on the heading");
+await ctl(ch, "undo").click();
+ck((await fld(ch, "m-title").inputValue()) === "CORN TOSS" && (await ch.locator(".staged-note").innerText()) === "Unsaved change", "Undo, first press: back to the last Apply");
+await ctl(ch, "undo").click(); await p.waitForTimeout(100);
+ck((await fld(ch, "m-title").inputValue()) === "CORNHOLE" && (await bar()).includes("No unsaved"), "Undo, second press: back to what's saved");
+await fld(ch, "m-title").fill("CORN TOSS"); await ctl(ch, "apply").click(); await p.waitForTimeout(100);
+await ch.locator(".acc-head .n b").click(); await p.waitForTimeout(400);
+await actRow(p, "CORN TOSS").locator(".acc-head button", { hasText: "Undo" }).click(); await p.waitForTimeout(100);
+ck(await actRow(p, "CORNHOLE").count() === 1 && (await bar()).includes("No unsaved"), "Undo on a folded row drops the applied change");
+// A new activity opens at the bottom; Undo with nothing left removes it.
+await p.click("#m-add"); await p.waitForTimeout(200);
+ck(await p.locator("#m-list .acc-row").last().evaluate((r) => r.classList.contains("open")), "Add activity opens a new row at the bottom");
+const nw = p.locator("#m-list .acc-row").last();
+await fld(nw, "m-title").fill("Karaoke"); await ctl(nw, "apply").click(); await p.waitForTimeout(100);
+ck((await nw.locator(".staged-note").innerText()) === "New, unsaved", "a new activity applied is marked New, unsaved");
+await ctl(nw, "undo").click(); await p.waitForTimeout(400);
+ck(await actRow(p, "Karaoke").count() === 0 && (await bar()).includes("No unsaved"), "Undo on a new activity with nothing left removes it");
 
 // Game screen: +5 is a draft; Undo undoes; Apply then Save all saves. Add winner too.
-const pl = await p.evaluate(() => [...document.querySelectorAll(".act-row a")].find((a) => a.closest(".act-row").textContent.includes("PLINKO")).getAttribute("href"));
+const pl = await actRow(p, "PLINKO").locator(".acc-head a.btn").getAttribute("href");
 await p.goto(f + pl); await p.waitForTimeout(300);
 const end0 = await txt("#gm-end");
 await p.click("[data-adjust='5']");
@@ -123,13 +141,14 @@ await p.fill("#d-search", "123456"); ck((await txt("#d-search-msg")).includes("w
 
 // Delete: two taps, then it waits for Save all (item 7 covered by venues above).
 await p.goto(f + "#admin"); await p.waitForTimeout(200);
-await p.locator(".act-row", { hasText: "Buffet Dinner" }).getByRole("button", { name: "Edit" }).click();
-await p.click("#m-delete");
-ck((await txt("#m-delete")) === "Tap again to delete", "delete needs a second tap");
-await p.click("#m-delete"); await p.waitForTimeout(200);
-ck((await p.locator(".act-row", { hasText: "Buffet Dinner" }).innerText()).includes("Will be deleted"), "second tap stages the delete");
+const bd = await openAct(p, "Buffet Dinner");
+await ctl(bd, "delete").click();
+ck((await ctl(bd, "delete").innerText()) === "Tap again to delete", "delete needs a second tap");
+await ctl(bd, "delete").click(); await p.waitForTimeout(400);
+ck((await bd.innerText()).includes("Will be deleted") && !(await bd.evaluate((r) => r.classList.contains("open"))), "second tap folds the row, marked Will be deleted");
+ck(await bd.locator(".acc-head.deleting").count() === 1, "the row is crossed out");
 await saveAll(p);
-ck(await p.locator(".act-row", { hasText: "Buffet Dinner" }).count() === 0, "Save all deletes it");
+ck(await actRow(p, "Buffet Dinner").count() === 0, "Save all deletes it");
 
 // Admin panels fold: Activities starts open, the rest folded; a folded panel with changes says so; each browser remembers.
 const q = await (await b.newContext({ viewport: { width: 1280, height: 900 }, folds: "default" })).newPage(); q.on("pageerror", (e) => errs.push(e.message));

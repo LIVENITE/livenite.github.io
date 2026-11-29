@@ -40,7 +40,7 @@ Start is inclusive and end is exclusive.
 - Everywhere: at most 720 minutes (12 hours).
 - Activity editor minimum: 5 minutes.
 - Game screens, the run sheet and the database minimum: 1 minute (so "End now" can end something a minute after it started).
-*Code:* `m-form` submit, `moveEnd()`, `validActivity()`. *Check:* `database-rules`.
+*Code:* `edApply()`, `moveEnd()`, `validActivity()`. *Check:* `database-rules`.
 
 **TIME-4. Original schedule (`schedStart`, `schedLength`).**
 - **Remembered:** the first save that changes an activity's start or length, from a **game screen** (GAME-4), the **run sheet** (RS-7) or "All tickets drawn" (DRAW-7), stores its original start as `schedStart` and its original length as `schedLength`. Later changes leave them alone, so they always hold the first planned slot.
@@ -48,7 +48,7 @@ Start is inclusive and end is exclusive.
 - **Cleared:** saving a new start or length in the **activity editor** deletes both, because editing there is re-planning.
 - **Older records:** some have only `schedLength`, saved before `schedStart` existed. For those, the original start is taken to be the current start.
 
-*Code:* `rememberSchedule()`, `scheduleOf()`, `timeArea.save`, `slotsArea.save`, `rsSaveAll()`, `m-form` submit. *Check:* `preview-startnow` (shown, then cleared by the editor), `preview-run-sheet` (remembered after a push), `database-rules` (field checks).
+*Code:* `rememberSchedule()`, `scheduleOf()`, `timeArea.save`, `slotsArea.save`, `rsSaveAll()`, `edApply()`. *Check:* `preview-startnow` (shown, then cleared by the editor), `preview-run-sheet` (remembered after a push), `database-rules` (field checks).
 
 **TIME-5. Re-evaluation.** Every second the page checks whether any activity's state has changed (TIME-1). If one has, it redraws every screen. Countdowns update every second.
 *Code:* `tick()`, `sig()`.
@@ -139,7 +139,7 @@ Start is inclusive and end is exclusive.
 
 **MENU-3. Three or more Draws fold.** With one or two Draws in the menu, each gets its own button. With three or more, they fold into "Draws ▾", which lists each one's menu button text (no times). The 50/50 never folds.
 
-**MENU-4. Menu preview in the editor.** The 50/50 and Draws editor has the menu settings under Graphic, ending with a "Menu preview": "Menu: …", with "Draws ▾ opens: …" on a second line when folded. It shows the menu with every applied change, changes when Apply is pressed (not while typing), and glows when it does (MOT-3). When the menu settings changed, Apply keeps the editor open (marked "Applied. Press Save all at the bottom to save.") so the preview can be seen updating; any other Apply closes the editor as usual. After Save all, an editor left open matches what's saved (a new activity's editor closes). Guests' menu changes only after Save all.
+**MENU-4. Menu preview in the editor.** The 50/50 and Draws editor has the menu settings under Graphic, ending with a "Menu preview": "Menu: …", with "Draws ▾ opens: …" on a second line when folded. It shows the menu with every applied change and changes when Apply is pressed (not while typing). With several activities open, every open editor's preview updates, but only the one you applied in glows (MOT-3). Apply keeps the activity open (ADMIN-3). Guests' menu changes only after Save all.
 
 *Code:* `menuModel()`, `menuLabel()`, `renderChrome()`, `markMenuFields()`, `renderMenuLine()`. *Check:* `preview-menu-filters`, `database-rules`.
 
@@ -175,10 +175,10 @@ Start is inclusive and end is exclusive.
 - **Saves that claim it:** the editor (new 50/50, or a change to 50/50) and Load sample night.
 - If the database refuses a claim, the editor says another activity was just made the 50/50.
 
-*Code:* `otherDraw()`, `openEditor()`, `m-form` submit, `fiftyFiftyOk()` and `validFiftyFifty()` (rules). *Check:* `database-rules` (7 checks), `emu-run-sheet` (sample night claims it).
+*Code:* `otherDraw()`, `edTypes()`, `edApply()`, `fiftyFiftyOk()` and `validFiftyFifty()` (rules). *Check:* `database-rules` (7 checks), `emu-run-sheet` (sample night claims it).
 
 **TYPE-2. Any number of Draws.** A new Draws starts with 10 empty prizes. Changing an existing activity to Draws gives it 10 if it has none.
-*Code:* `formActivity()`, `m-form` submit.
+*Code:* `edActivity()`, `edApply()`.
 
 **TYPE-3. Game screens.** An activity has a game screen if it has a game manager, or is a 50/50 or Draws.
 *Code:* `route()`, `renderActList()`.
@@ -450,6 +450,23 @@ The database checks EVT-3 against the event times after the save.
 
 *Code:* `index.html` (`.admin-tabs`), the leave guard. *Check:* `preview-run-sheet`.
 
+**ADMIN-3. Activities is an accordion.** Each activity is a row with a heading. Tapping the heading opens its editor underneath; tapping it again folds it. Several can be open at once, and opening one never folds another (MOTION-RULES rule 6).
+- **Folded heading:** mini card, name, time · venue · length, "Game manager: …" as plain text, and a yellow tag when it has a change: "Unsaved change", "New, unsaved" or "Will be deleted when you press Save all" (name crossed out, mini card faded). Buttons: Game screen (50/50 screen, Draws screen), or Undo while a change is applied.
+- **Open heading:** white, without the mini card (a MOTION-RULES rule 3 exception), with **Apply** and **Undo** together and **Delete** set apart (on its own line on phones). Its messages show there: "Press Apply to use these changes." (dark amber) while typing, and "Can't apply: …" (dark red, shakes). After Apply there's no message; the yellow tag glows instead. No Game screen button while open. The heading scrolls away with the page.
+- **Apply** checks the activity (name, start, one 50/50, menu text, game manager's name, length 5–720 minutes, event hours) and stages it, keeping the row open.
+- **Undo:** the first press puts the fields back to the last Apply; with nothing typed since, it drops the applied change (back to what's saved). A new activity with nothing left to undo is removed, as it was never saved. Undo on a folded heading drops its applied change in one press (a folded row can't hold changes not applied).
+- **Delete:** two taps; the row folds, marked "Will be deleted", until Save all. A new activity is removed straight away.
+- **Folding** a row with changes not applied asks first: Stay, or Lose your changes. Leaving the page, switching tabs or logging out asks as before (ADMIN-2).
+- **Add activity** opens a new row at the bottom ("New. Fill it in, then Apply.").
+- **Save all** waits until every open activity is applied or undone. After saving, every row folds, rows slide into start-time order, then the saved ones glow.
+- Rows are kept between redraws and only moved when their order changes, so typing in an open editor never loses focus when data arrives. An activity someone else deletes closes its editor.
+
+*Code:* `makeEditor()`, `edApply()`, `edUndo()`, `edDelete()`, `openRow()`, `foldRow()`, `renderActList()`, `editorArea`, `actStage`. *Check:* `preview-accordion`, `preview-save-rules`, `preview-menu-filters`, `preview-motion`, `emu-two-phones-offline`.
+
+**ADMIN-4. Title section preview.** Under the Title section's fields, a preview shows the logo text (in a strip) and the marquee (small line, big title, tagline, bulbs) as applied. It changes when Apply is pressed, not while typing, and the changed text glows. An empty tagline previews the automatic one. Undo puts it back to what's saved. The page's own header and title change only after Save all.
+
+*Code:* `titlePreview()`, `titleArea.onApply`. *Check:* `preview-accordion`, `preview-motion`.
+
 ## SAVE: Apply, then Save all (every screen)
 
 **SAVE-1. Boxes apply; the save bar saves.** (`DATA-RULES.md` rule 4, "Screens with one shared Save".)
@@ -463,12 +480,12 @@ The database checks EVT-3 against the event times after the save.
 *Code:* `editArea()`, `applyArea()`, `undoArea()`, `markArea()`, `markPageBars()`, `runPageSave()`, `PAGES`. *Check:* `preview-save-rules`.
 
 **SAVE-2. Admin saves in one step.** Save all on Admin writes the title section, home page filters, venues and every applied activity change (new, edited, deleted) in one batch, so related changes (say, a new venue and an activity moved into it) can't land without each other.
-- The activity editor's **Apply** stages the activity (closing the editor). Its row then shows "Unsaved change", "New, unsaved" or "Will be deleted when you press Save all", with **Undo**. Reopening it shows the applied values. **Cancel** in the editor closes it without applying.
+- An activity's **Apply** (on its open heading) stages it and keeps it open; its heading then shows "Unsaved change", "New, unsaved" or "Will be deleted when you press Save all". See ADMIN-3 for Undo and Delete.
 - Delete takes two taps, then waits for Save all (DATA-RULES rule 6). Deleting an activity that was never saved just removes it.
 - Checks across boxes at Save all: only one 50/50 among the activities as they'll be, and no removed venue still used by an activity as it'll be.
 - Load sample night and Clear all write straight away, so they're refused until applied changes are saved or cancelled.
 
-*Code:* `actStage`, `effActs()`, `PAGES[0]`, `m-form` (Apply) and `m-delete` handlers, `renderActList()`. *Check:* `preview-save-rules`, `emu-two-phones-offline`.
+*Code:* `actStage`, `effActs()`, `PAGES[0]`, `edApply()`, `edDelete()`, `renderActList()`. *Check:* `preview-save-rules`, `emu-two-phones-offline`.
 
 **SAVE-3. Game screens save box by box.** Save all on a game screen saves each applied box in turn (they're separate records with nothing checked between them). If one fails, the boxes before it stay saved and the failed one keeps its changes and shows why.
 
@@ -518,7 +535,7 @@ How screens respond to taps, following MOTION-RULES.md. Rule numbers in brackets
 **MOT-4. Slides, and every tap counting.** [5, 6, 7]
 - On the run sheet, these slide for ¼ second, then glow. The slide moves the real blocks and list items from their old place to their new one (matched by activity id), so taps keep working mid-slide. Positions are measured inside each list, so a page scroll doesn't make everything slide: venue change, Apply, Undo, Running late Add to changes and Cancel, the save bar's Cancel, opening or closing a phone item or Earlier, and the phone Running late panel (up from the bottom, down when closed).
 - These never slide (repeat-tap buttons and selecting): −5 / +5 / +10, Start now, End now, the By choices, the "after" dropdown, Extend, and selecting a block.
-- The Admin activity editor, the Draws menu and the unsaved-changes bar slide in and out, and the draw guide's steps slide in when it's unfolded, with CSS animations (`panelIn()` / `panelOut()`), which don't block taps.
+- The Admin activity editors (when a row opens or folds), the Draws menu and the unsaved-changes bar slide in and out, and the draw guide's steps slide in when it's unfolded, with CSS animations (`panelIn()` / `panelOut()`), which don't block taps.
 - The run sheet sits above the footer, so its fixed Save all bar is never covered (the footer used to cover it when the page was scrolled to the bottom).
 - Notes that appear after a tap keep their space when empty (game screen "Saved: …" and "Scheduled: …"), so buttons never shift between taps.
 - No slides with reduce motion on (`canMove()`). Nothing uses View Transitions, which block taps while they play.
@@ -547,6 +564,10 @@ How screens respond to taps, following MOTION-RULES.md. Rule numbers in brackets
 - It's stored in this browser only (`localStorage`) and survives reloads.
 
 *Code:* `preview-only/demo.js`. *Check:* `preview-demo`.
+
+**DEMO-1a. Load sample night.** Its button is in the Demo mode panel, so it exists only in previews. It fills Activities with a sample line-up timed around now, with event times to match. (Its code stays in `site.js`; the live page has no button for it. Tests on the practice database add the button to the page.)
+
+*Code:* `loadSample()`, `preview-only/demo-panel.html`. *Check:* `preview-accordion`, `emu-run-sheet`.
 
 **DEMO-2. Never live.** Demo mode is added by `preview-tools/build.py` and isn't in any published file (see DECISIONS.md).
 
@@ -588,3 +609,4 @@ How screens respond to taps, following MOTION-RULES.md. Rule numbers in brackets
 - **2026-11-17:** ADMIN-2: "Logged in as … Log out" sits above the tabs on both Admin pages; logging out with unsaved changes asks first.
 - **2026-11-28:** New MENU and FILT sections, from the "Menu and filters" mock-up. The menu builds itself (Tonight, 50/50, Draws) from each activity's "Show Navigation Button in the Menu" and required 5–14 character menu text; three or more Draws fold into "Draws ▾". The Navigation bar panel is gone; logo text moved to the Title section (LINEUP-4, new LINEUP-5). New home page filters with an Admin "Home page filters" box (ADMIN-1, SAVE-1, SAVE-2 updated). Database rules allow `menuShow`, `menuText` and `filters` (ACC-3).
 - **2026-11-29:** MENU-2, MENU-4: back in line with the mock-up. The menu settings and the menu preview sit in the editor under Graphic; Apply keeps the editor open when the menu settings changed. The separate menu line in Activities is gone. The Draws type keeps its name "Draws (special, gets its own menu link)".
+- **2026-11-29:** New ADMIN-3 (Activities as an accordion, from the "Accordion" mock-up) and ADMIN-4 (Title section preview, from its mock-up). SAVE-1, MENU-4 and MOT updated. New DEMO-1a: Load sample night moved into Demo mode (previews only). Open dropdown lists stay readable on hover.

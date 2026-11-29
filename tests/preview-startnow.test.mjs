@@ -1,4 +1,4 @@
-import { PREVIEW, SHOTS, launch, saveAll } from "./lib.mjs";
+import { PREVIEW, SHOTS, launch, saveAll, openAct, actRow, fld, ctl } from "./lib.mjs";
 const f = PREVIEW;
 const b = await launch();
 const errs = []; let fail = 0; const ck = (ok, n) => { console.log(ok ? "PASS" : "FAIL", n); if (!ok) fail++; };
@@ -24,7 +24,7 @@ for (const [n, vp] of [["desk", { width: 1280, height: 900 }], ["phone", { width
   await p.goto(f + pl); await p.waitForTimeout(200);
   ck((await p.textContent("#d-when")).startsWith(nowClock), n + " game page shows the new start: " + await p.textContent("#d-when"));
   await p.goto(f + "#admin"); await p.waitForTimeout(200);
-  ck((await p.locator(".act-row", { hasText: "PLINKO" }).innerText()).includes(nowClock), n + " admin list shows the new start");
+  ck((await actRow(p, "PLINKO").locator(".acc-head").innerText()).includes(nowClock), n + " admin list shows the new start");
   if (n === "phone") { await p.goto(f + pl.replace("a-", "gm-")); await p.waitForTimeout(300); await p.locator("#gm-time-box").screenshot({ path: SHOTS + "/startnow-phone.png" }); }
 }
 {
@@ -34,8 +34,8 @@ for (const [n, vp] of [["desk", { width: 1280, height: 900 }], ["phone", { width
   await p.goto(f + pl.replace("a-", "gm-")); await p.waitForTimeout(300);
   await p.click("#gm-start-now"); await p.click("#gm-time-save"); await saveAll(p);
   await p.goto(f + "#admin"); await p.waitForTimeout(300);
-  await p.locator(".act-row", { hasText: "PLINKO" }).getByRole("button", { name: "Edit" }).click();
-  await p.fill("#m-len", "45"); await p.click("#m-apply"); await saveAll(p);
+  const plr = await openAct(p, "PLINKO");
+  await fld(plr, "m-len").fill("45"); await ctl(plr, "apply").click(); await saveAll(p);
   await p.goto(f + pl.replace("a-", "gm-")); await p.waitForTimeout(300);
   ck(!(await p.textContent("#gm-was")).includes("Scheduled"), "re-planning in the editor clears the original slot");
 }

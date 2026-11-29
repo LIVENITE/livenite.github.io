@@ -1,8 +1,8 @@
 # To do
 
-## Waiting on a decision
+## Maybe later
 
-- **Draws winners' names: public or private?** Right now the optional winner's name on each prize shows to everyone who opens the Draws page. Options: keep it public, show first name and last initial only, or show names only on the admin game screen.
+- **A venue filter on the home page** ("Venue ▾" beside the type filters). Not now (Nov 29).
 
 ## Next to build
 
@@ -24,7 +24,7 @@ The design was published to the live site on Nov 16: the database rules were upd
 1. **Set the event times:** Admin, then the Run sheet tab, then Apply and Save all. Until then, activities aren't checked against event hours.
 2. **Tidy the test data:** CORNHOLE, STRONG MAN/WOMAN and RESTROOOMS are still at about 1–3 AM on Oct 29, from earlier testing. They'll show as outside event hours.
 
-**Next publish (menu and filters, Nov 28):** the database rules changed (new `menuShow`, `menuText` and `filters` fields), so they must go live before or with the site files. With the old rules, saving any Draws, 50/50 or new activity, or the filters, would be refused.
+**Next publish (menu and filters Nov 28; accordion, Title preview Nov 29):** the database rules changed (new `menuShow`, `menuText` and `filters` fields), so they must go live before or with the site files. With the old rules, saving any Draws, 50/50 or new activity, or the filters, would be refused.
 
 Publishing again later: update the database rules first if they changed, then copy the site files (`index.html`, `assets/`, the 50/50 pages) and the documents from `design` to `main`. Demo mode, `preview-tools/`, `preview-only/`, `tests/` and `backups/` stay on `design`.
 

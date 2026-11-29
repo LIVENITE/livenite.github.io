@@ -51,6 +51,7 @@ When tapping something selects it (for example, picking an item to edit), it sta
 - The selected item turns a **reserved selection colour** that nothing else on the site uses. It keeps a **stripe of its own colour** across about a third of its width, so you can still tell which item it is.
 - Its text must stay readable on the selection colour.
 - If an item's own colour is too close to the selection colour, its stripe uses a contrasting colour instead (listed in **Project details**).
+- **Exception: an open accordion heading** (Admin Activities) turns white without a stripe and without its mini card. The open editor hangs directly under it, and the activity's own card shows in the editor's live preview, so the stripe isn't needed to tell which item it is.
 
 *Why:* a thin outline is easy to miss on a busy screen, especially on colourful items.
 
@@ -179,5 +180,6 @@ Fill this in for each project. AI assistants: ask about anything left blank befo
 - *Nov 13, 2026:* first version, from questions answered and the "Motion options" mock-up.
 - *Nov 14, 2026:* rule 4: a changed value glows on its text, not its whole row; a dropdown you just changed doesn't glow.
 - *Nov 16, 2026:* rule 5: no animation may block a tap; slides move the real items instead of using page-picture effects (which ignored taps, so Save all straight after Apply was lost).
+- *Nov 29, 2026:* rule 3 exception for open accordion headings (white, no stripe, no mini card). Accordion headings press in and get the strong hover; editors slide in and out as rows open and fold; the "Stay / Lose your changes" bar slides away; after Save all, rows slide into order and the saved ones glow. Dropdowns keep a solid hover colour, so their open lists stay readable.
 - *Nov 28, 2026:* home page filters press in, the chosen one turns white, and cards a filter brings in slide in. The menu preview in the 50/50 and Draws editor glows when Apply changes it.
 - *Nov 16, 2026:* rule 6: the page doesn't reshape itself around you, and a page scroll is never movement; checklist item 8: repeat at the bottom of the page. Learnt when Apply folded a section, the page scrolled, every block slid and the footer covered Save all.

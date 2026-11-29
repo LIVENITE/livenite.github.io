@@ -2,7 +2,7 @@
 import http from "node:http";
 import { readFileSync, existsSync, statSync, mkdirSync } from "node:fs";
 import { join, extname } from "node:path";
-import { REPO, OUT, launch, saveAll } from "./lib.mjs";
+import { REPO, OUT, launch, saveAll, loadSample, openAct, fld, ctl } from "./lib.mjs";
 
 const SITE = REPO;
 const HERE = new URL(".", import.meta.url).pathname;
@@ -73,18 +73,18 @@ async function login(p) {
 }
 const A = await open("/#admin", PHONE); await login(A);
 const B = await open("/#admin", PHONE); await login(B);
-await A.click("#m-sample");
-check(await waitFor(B, () => document.querySelectorAll("#m-list .act-row").length === 12), "both phones see the sample night");
-const hrefOf = (p, title) => p.evaluate((t) => [...document.querySelectorAll("#m-list .act-row")].find((r) => r.textContent.includes(t)).querySelector("a.btn").getAttribute("href"), title);
+await loadSample(A);
+check(await waitFor(B, () => document.querySelectorAll("#m-list .acc-row").length === 12), "both phones see the sample night");
+const hrefOf = (p, title) => p.evaluate((t) => [...document.querySelectorAll("#m-list .acc-row")].find((r) => r.querySelector(".acc-head .n b").textContent.includes(t)).querySelector(".acc-head a.btn").getAttribute("href"), title);
 
 // 4a. Editor open on one phone while the other adds a winner: the winner survives.
-await A.locator(".act-row", { hasText: "Neon Bingo" }).getByRole("button", { name: "Edit" }).click();
-await A.fill("#m-tag", "Edited on phone A");
+const nb = await openAct(A, "Neon Bingo");
+await fld(nb, "m-tag").fill("Edited on phone A");
 const bingo = await hrefOf(B, "Neon Bingo");
 await B.goto(BASE + "/" + bingo); await B.locator("#gm-win-panel").waitFor();
 await B.fill("#gm-win-name", "Added on phone B"); await B.click("#gm-win-form button[type=submit]"); await B.click("#gm-win-save"); await saveAll(B);
 check(await waitFor(B, () => document.getElementById("gm-win-status").textContent.startsWith("Saved")), "phone B saves a winner");
-await A.click("#m-apply"); await saveAll(A);
+await ctl(nb, "apply").click(); await saveAll(A);
 check(await waitFor(A, () => document.getElementById("admin-savebar").textContent.startsWith("Saved")), "phone A saves the editor");
 const G = await open("/" + bingo.replace("gm-", "a-"), DESK);
 check(await waitFor(G, () => [...document.querySelectorAll("#d-winners li")].some((l) => l.textContent === "Added on phone B") && document.querySelector("#d-card .c-tag")?.textContent === "Edited on phone A"), "both changes kept: B's winner and A's tagline");

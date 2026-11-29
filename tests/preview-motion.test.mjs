@@ -1,7 +1,7 @@
 // MOTION-RULES.md checklist, run against the design preview with motion on:
 // press-in, hover, selected look, glow where you were working, repeat-tap buttons instant and every tap counting,
 // slides then glow, nothing else moving, panels sliding, errors shaking, reduce motion, and cards glowing as they go LIVE.
-import { PREVIEW, SHOTS, launch, saveAll } from "./lib.mjs";
+import { PREVIEW, SHOTS, launch, saveAll, openAct, actRow, fld, ctl } from "./lib.mjs";
 const b = await launch([], { motion: true });
 const errs = []; let fail = 0; const ck = (ok, n) => { console.log(ok ? "PASS" : "FAIL", n); if (!ok) fail++; };
 async function pick(p, root, date, hh, mm, ap) { const r = p.locator(root); await r.locator("input[type=date]").fill(date); await r.locator("input[type=date]").dispatchEvent("change"); await r.locator("select").nth(0).selectOption(String(hh)); await r.locator("select").nth(1).selectOption(String(mm)); await r.locator("select").nth(2).selectOption(ap); }
@@ -146,20 +146,31 @@ await p.context().close();
 
 // ================= Admin and game screens =================
 p = await open({ width: 1280, height: 1000 }, {}, "#admin");
-await p.locator("#m-list .act-row").first().locator("button", { hasText: "Edit" }).click(); await p.waitForTimeout(60);
-ck(await has(p, "#m-editor", "panel-in"), "the activity editor slides in");
-ck(await p.evaluate(() => getComputedStyle(document.querySelector("#m-list .act-row.editing")).backgroundColor === "rgb(255, 255, 255)"), "the activity being edited is shown selected (white)");
-await p.click("#m-cancel"); await p.waitForTimeout(60);
-ck(await has(p, "#m-editor", "panel-out") && await p.isVisible("#m-editor"), "the editor slides out when closed");
-await p.waitForTimeout(400);
-ck(!(await p.isVisible("#m-editor")), "then it's hidden");
+{ const first = p.locator("#m-list .acc-row").first();
+  const hb = first.locator(".acc-head"); await hb.scrollIntoViewIfNeeded(); const bx = await hb.boundingBox();
+  await p.mouse.move(bx.x + 30, bx.y + 30); await p.mouse.down(); await p.waitForTimeout(150);
+  ck((await hb.evaluate((n) => getComputedStyle(n).transform)).startsWith("matrix(0.95"), "an activity heading presses in");
+  await p.mouse.up(); await p.waitForTimeout(60);
+  ck(await has(p, "#m-list .acc-editor", "panel-in"), "the activity's editor slides in under its heading");
+  ck(await first.locator(".acc-head").evaluate((n) => getComputedStyle(n).backgroundColor === "rgb(255, 255, 255)") && await first.locator(".acc-head .mini").isHidden(), "the open heading is white, without its mini card");
+  await first.locator(".acc-head .n b").click(); await p.waitForTimeout(60);
+  ck(await has(p, "#m-list .acc-editor", "panel-out"), "folding slides the editor out");
+  await p.waitForTimeout(400);
+  ck(await first.locator(".acc-editor").count() === 0, "then it's gone"); }
 // Header, footer and Admin editors.
 const pressed = async (sel) => { await p.locator(sel).first().scrollIntoViewIfNeeded(); const bx = await p.locator(sel).first().boundingBox(); await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.down(); await p.waitForTimeout(150);
   const t = await p.locator(sel).first().evaluate((n) => getComputedStyle(n).transform); await p.mouse.move(2, 2); await p.mouse.up(); return t.startsWith("matrix(0.95"); };
 ck(await pressed("#mark") && await pressed(".topbar .admin-link") && await pressed("footer a"), "header title, header Admin button and footer links press in");
-await p.locator(".act-row", { hasText: "Penny Raffle" }).locator("button", { hasText: "Edit" }).click(); await p.waitForTimeout(300);
-await p.fill("#m-menutext", "Pennies"); await p.click("#m-apply"); await p.waitForTimeout(60);
-ck(await has(p, "#m-menuprev", "glow"), "Admin: the editor's menu preview glows when Apply changes it");
+{ const pr = await openAct(p, "Penny Raffle"), dp = await openAct(p, "Door Prize"); await p.waitForTimeout(300);
+  await fld(pr, "m-menutext").fill("Pennies"); await ctl(pr, "apply").click(); await p.waitForTimeout(60);
+  ck(await fld(pr, "m-menuprev").evaluate((n) => n.classList.contains("glow")), "Admin: the menu preview glows in the editor you applied in");
+  ck(!(await fld(dp, "m-menuprev").evaluate((n) => n.classList.contains("glow"))) && (await fld(dp, "m-menuprev").textContent()).includes("Pennies"), "another open editor's menu preview updates quietly");
+  ck(await pr.locator(".staged-note").evaluate((n) => n.classList.contains("glow")), "the heading's Unsaved change tag glows on Apply");
+  await fld(pr, "m-menutext").fill("Pe"); await ctl(pr, "apply").click(); await p.waitForTimeout(40);
+  ck(await pr.locator(".acc-status").evaluate((n) => n.classList.contains("shake")), "a refused Apply shakes its message on the heading"); }
+// Title section: Apply updates the preview inside it, and the changed text glows.
+await p.fill("#a-brand", "Our Big Night"); await p.click("#t-save"); await p.waitForTimeout(40);
+ck((await p.locator('#t-prev [data-p="brand"]').innerText()) === "Our Big Night" && await has(p, '#t-prev [data-p="brand"]', "glow-text"), "Title section: Apply updates its preview, and the change glows");
 await p.locator("#admin-savebar button", { hasText: "Cancel" }).click(); await p.waitForTimeout(300);
 await p.click("#a-add-venue"); await p.waitForTimeout(60);
 ck(await p.evaluate(() => document.querySelector("#a-venues").lastElementChild.classList.contains("glow")), "Admin venues: a new venue row glows");

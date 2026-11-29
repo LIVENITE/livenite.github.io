@@ -217,10 +217,28 @@ Dates before November 2 are approximate: those decisions were made in conversati
 - The Admin "Navigation bar" panel didn't do anything useful, so it's gone. The menu is always Tonight, then the 50/50, then each Draws.
 - Each Draws and the 50/50 has "Show Navigation Button in the Menu" in its editor. When ticked, a menu button text of 5 to 14 characters is required (not optional), so the menu always fits. Three or more Draws fold into "Draws ▾", which lists the menu button texts (no times, to keep it simple).
 - The logo text moved into the Title section.
-- In the Admin editor, the menu settings and the menu preview sit under Graphic. The preview updates when Apply is pressed, not while typing; guests see changes after Save all. Because Apply normally closes the editor, Apply keeps it open when the menu settings changed (chosen Nov 29, over a preview line in the Activities panel).
+- In the Admin editor, the menu settings and the menu preview sit under Graphic. The preview updates when Apply is pressed, not while typing; guests see changes after Save all. Apply keeps the activity open (Nov 29: first only for menu changes, then for every change, with the accordion below).
 - Kept, though not in the mock-up (chosen Nov 29): the Home page filters panel folds like the other Admin panels; the filter row hides when only "All" would show; the filter label boxes are narrower.
 - Home page filters (option A, by type): All, Live now, Game Results (Draws, the 50/50 and games with winners), Games, Music, Social, Challenges, Draws. "Music & social" was rejected as one filter. No "Coming up" filter. Empty filters hide. Fixed order; admins can hide or rename each one in a new "Home page filters" panel, with Apply and Save all.
 - Settled from the "Menu and filters" mock-up and its comments.
+
+**Admin Activities is an accordion** (Nov 29, 2026)
+- Each activity's heading opens its editor underneath; several can be open at once (one-at-a-time was considered and dropped, because it folds rows on its own, against MOTION-RULES rule 6).
+- Folded headings: mini card, name, time, venue, length, game manager (plain text, no outline), and a yellow tag for "Unsaved change", "New, unsaved" or "Will be deleted…" (crossed out, as before). Game screen shows on folded rows only; Undo replaces it while a change is applied.
+- Open heading: plain white without the mini card (chosen over a colour stripe or a dark heading; recorded as a MOTION-RULES rule 3 exception). Apply, Undo and Delete moved onto it, Delete set apart; its messages show there ("Press Apply…", "Can't apply: …"); the yellow tag replaces the "Applied…" message. The heading scrolls away (chosen over sticking, or buttons in both places).
+- Apply keeps the activity open, whatever changed. Undo: first back to the last Apply, then back to what's saved; a new activity with nothing left to undo is removed. Folding with changes not applied asks: Stay, or Lose your changes. Add activity opens a new row at the bottom. Save all folds every row; rows slide into order and the saved ones glow.
+- Settled from the "Accordion" mock-up and its comments.
+
+**Title section preview** (Nov 29, 2026)
+- A preview inside the Title section (logo strip and marquee) updates when Apply is pressed, so admins see the result before Save all. Chosen over changing the real page header before saving, which could look already live. Undo there still goes straight back to what's saved.
+
+**Other answers** (Nov 29, 2026)
+- "Load sample night" moved under Demo mode, so it exists only in previews.
+- Draws winners' names stay public.
+- No venue filter on the home page for now.
+- Switching between the Settings and Run sheet tabs still needs changes saved (or dropped) first.
+- Admin panels (Title, filters, venues…) stay independently foldable, not one-at-a-time.
+- Open dropdown lists were unreadable on computers when the mouse sat on them; fixed everywhere.
 
 **Build mock-ups as approved; never resolve a conflict silently** (Nov 29, 2026)
 - When building from a mock-up the user approved, match it exactly: placement, wording, behaviour and look.

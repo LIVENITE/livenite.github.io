@@ -268,16 +268,20 @@ function draw() { return acts.filter(function (a) { return a.type === "draw"; })
 function byId(id) { return acts.filter(function (x) { return x.id === id; })[0] || null; }
 
 // ---------- Title section and nav (from admin settings) ----------
+// The tagline shown when the admin leaves it empty (LINEUP-2).
+function autoTagline() {
+  var venues = {}; acts.forEach(function (a) { venues[a.venue] = 1; });
+  var nv = Object.keys(venues).length;
+  return !loaded ? "" : acts.length ? acts.length + (acts.length === 1 ? " show. " : " shows. ") + nv + (nv === 1 ? " venue." : " venues.") + " One big night." : "Tonight's line-up is coming soon.";
+}
 function renderChrome() {
   $("mark").textContent = settings.mark;
   $("eyebrow").textContent = settings.eyebrow;
   $("eyebrow").hidden = !settings.eyebrow;
   $("brand").textContent = settings.brand;
-  var venues = {}; acts.forEach(function (a) { venues[a.venue] = 1; });
-  var nv = Object.keys(venues).length;
-  $("tagline").textContent = settings.tagline || (!loaded ? "" : acts.length ? acts.length + (acts.length === 1 ? " show. " : " shows. ") + nv + (nv === 1 ? " venue." : " venues.") + " One big night." : "Tonight's line-up is coming soon.");
+  $("tagline").textContent = settings.tagline || autoTagline();
   var w = eventWin(); $("event-when").hidden = !w; if (w) $("event-when").textContent = fullWhen(w);
-  document.querySelectorAll(".marquee .bulbs").forEach(function (b) { b.hidden = !settings.bulbs; });
+  document.querySelectorAll("#title-section .marquee .bulbs").forEach(function (b) { b.hidden = !settings.bulbs; });
   var nav = $("nav"), m = menuModel(acts); nav.replaceChildren();
   var link = function (text, href, key) { var l = el("a", null, text); l.href = href; l.setAttribute("data-nav", key); return l; };
   nav.append(link("Tonight", "#", "home"));
@@ -493,6 +497,7 @@ function applyArea(o) {
   if (problem) { o.badValue = areaValue(o); setStatus(o.statusId, "Can't apply: " + problem, true); return; }
   o.appliedValue = areaValue(o); o.badValue = null; $(o.statusId).classList.remove("bad");
   markArea(o);
+  if (o.onApply) o.onApply();
   if (o.boxId) glow($(o.boxId).querySelector(".status"));
 }
 function undoArea(o) {
@@ -582,10 +587,16 @@ function discardAll() { areas.forEach(function (o) { if (o.shown() && o.dirty())
 
 // Rule 4: leaving with unsaved changes asks first.
 var leaveAction = null, leaveAreas = null;
-function askLeave(action, only) { leaveAction = action; leaveAreas = only || null; panelIn($("leave-bar")); $("leave-stay").focus(); }
+// words: optional { text, go } for the question and the leave button (folding an activity says "Lose your changes").
+function askLeave(action, only, words) {
+  leaveAction = action; leaveAreas = only || null;
+  $("leave-text").textContent = (words && words.text) || "You have unsaved changes. Leave without saving?";
+  $("leave-go").textContent = (words && words.go) || "Leave without saving";
+  panelIn($("leave-bar")); $("leave-stay").focus();
+}
 $("leave-stay").addEventListener("click", function () { panelOut($("leave-bar")); leaveAction = null; });
 $("leave-go").addEventListener("click", function () {
-  $("leave-bar").hidden = true;
+  panelOut($("leave-bar")); // slides away (MOTION-RULES rule 7)
   var a = leaveAction, only = leaveAreas; leaveAction = null; leaveAreas = null;
   if (only) only.forEach(function (o) { o.discard(); markArea(o); }); else discardAll();
   if (a) a();
@@ -623,14 +634,27 @@ var titleArea = editArea({
   boxId: "t-box", saveId: "t-save", cancelId: "t-cancel", statusId: "t-status", shown: adminShown,
   dirty: function () { return !!titleDraft && !same(titleDraft, { mark: settings.mark, eyebrow: settings.eyebrow, brand: settings.brand, tagline: settings.tagline, bulbs: settings.bulbs }); },
   discard: function () { titleDraft = null; },
-  redraw: function () { fillTitleInputs(true); },
+  redraw: function () { fillTitleInputs(true); titlePreview(true); },
+  onApply: function () { titlePreview(true); },
   save: function () { var t = titleDraft; return saveSettings({ mark: t.mark.slice(0, 24), eyebrow: t.eyebrow.slice(0, 40), brand: t.brand.slice(0, 24), tagline: t.tagline.slice(0, 80), bulbs: !!t.bulbs }); }
 });
+// The preview inside the Title section shows what's applied (or saved); it changes when Apply is pressed, not while
+// typing, and the parts that changed glow (LOGIC-RULES ADMIN-4, MOTION-RULES rule 4).
+function titlePreview(glowIt) {
+  var t = titleArea.appliedValue && titleDraft ? JSON.parse(titleArea.appliedValue) : { mark: settings.mark, eyebrow: settings.eyebrow, brand: settings.brand, tagline: settings.tagline, bulbs: settings.bulbs };
+  var box = $("t-prev"), q = function (k) { return box.querySelector('[data-p="' + k + '"]'); };
+  var shown = { mark: t.mark, eyebrow: t.eyebrow, brand: t.brand, tagline: t.tagline || autoTagline() };
+  Object.keys(shown).forEach(function (k) { var n = q(k); if (n.textContent !== shown[k]) { n.textContent = shown[k]; if (glowIt) glowText(n); } });
+  q("eyebrow").hidden = !t.eyebrow;
+  box.querySelectorAll(".bulbs").forEach(function (b) { if (b.hidden === !!t.bulbs) { b.hidden = !t.bulbs; if (glowIt && t.bulbs) glow(b); } });
+  fillBulbs();
+}
 function fillTitleInputs(force) {
   var t = titleNow();
   TITLE_FIELDS.forEach(function (p) { if (force || !titleDraft) $(p[0]).value = t[p[1]]; });
   $("a-bulbs").checked = t.bulbs;
   markArea(titleArea);
+  titlePreview(false);
 }
 TITLE_FIELDS.forEach(function (p) {
   $(p[0]).addEventListener("input", function () { titleDraft = JSON.parse(JSON.stringify(titleNow())); titleDraft[p[1]] = $(p[0]).value; markArea(titleArea); });
@@ -734,7 +758,7 @@ PAGES.push({
   // Settings and activity changes go in one batch, so related changes (say, a new venue and the activities moved
   // into it) can't land without each other.
   save: function () {
-    var batch = writeBatch(db), sf = {}, n = 0, claims = false;
+    var batch = writeBatch(db), sf = {}, n = 0, claims = false, saved = [];
     [titleArea, filterArea, venueArea].forEach(function (o) { if (o.dirty()) { Object.assign(sf, o.fields()); n++; } });
     if (n) {
       var sref = doc(db, "site", "settings"); sf.updatedAt = serverTimestamp();
@@ -744,18 +768,18 @@ PAGES.push({
     Object.keys(actStage).forEach(function (k) {
       var st = actStage[k]; n++;
       if (st.kind === "new") {
-        var r = doc(collection(db, "activities")); batch.set(r, st.doc);
+        var r = doc(collection(db, "activities")); batch.set(r, st.doc); saved.push(r.id);
         if (st.becomesDraw) { claims = true; batch.set(doc(db, "site", "fiftyFifty"), { activityId: r.id, updatedAt: serverTimestamp() }); }
       } else if (st.kind === "edit") {
-        batch.update(doc(db, "activities", st.id), Object.assign({}, st.fields, { updatedAt: serverTimestamp() }));
+        batch.update(doc(db, "activities", st.id), Object.assign({}, st.fields, { updatedAt: serverTimestamp() })); saved.push(st.id);
         if (st.becomesDraw) { claims = true; batch.set(doc(db, "site", "fiftyFifty"), { activityId: st.id, updatedAt: serverTimestamp() }); }
       } else batch.delete(doc(db, "activities", st.id));
     });
     return batch.commit().then(function () {
       [titleArea, filterArea, venueArea].forEach(function (o) { if (o.dirty()) { o.discard(); o.appliedValue = null; o.redraw(); ok(o.statusId, "Saved. Every screen shows it now."); markArea(o); } });
-      // An editor left open after a menu Apply now matches what's saved; a new activity's editor closes, as it's saved under a new id.
-      if (editorShown) { if (editingKey) closeEditor(); else { editorBase = editorValues(); editorShown = editorBase; } }
-      actStage = {}; renderActList(); ok("m-done", "");
+      // Every activity folds, the rows slide into start-time order, then the saved ones glow (ADMIN-3, MOTION-RULES rule 6).
+      var before = rowPositions(); eds = {}; newKeys = []; actStage = {};
+      renderActList(before, saved); ok("m-done", "");
       return "Saved " + n + " change" + (n > 1 ? "s" : "") + ". Every screen shows it now.";
     }, function (err) {
       if (claims && errText(err) === "permission-denied") throw new Error("another activity was just made the 50/50, and there can only be one. Undo yours");
@@ -799,29 +823,76 @@ function setupFolds() {
 setupFolds();
 function renderAdmin() { fillTitleInputs(); renderFilterRows(); renderVenueRows(); renderActList(); }
 
-// ---------- Admin: activities editor ----------
-var editing = null, isNew = false, delArmed = false;
+// ---------- Admin: Activities (an accordion: LOGIC-RULES ADMIN-3) ----------
+// Each activity is a row with a heading; tapping the heading opens its editor underneath, and several can be open at
+// once. Each open row has its own copy of the editor (the <template id="m-tmpl">), with ids made unique per row.
 function opt(sel, value, label) { var o = el("option", null, label); o.value = value; sel.append(o); }
-Object.keys(TYPES).forEach(function (k) { opt($("m-type"), k, TYPES[k]); });
-// The Where list follows the venues admins have set up; an activity at a removed venue keeps it listed.
-function fillVenueOptions(keep) {
-  var sel = $("m-venue"), value = keep || sel.value;
-  sel.replaceChildren();
-  settings.venues.forEach(function (v) { opt(sel, v.id, v.name || "Untitled venue"); });
-  if (value && !VENUES[value]) opt(sel, value, value + " (removed)");
-  sel.value = value && sel.querySelector('option[value="' + CSS.escape(value) + '"]') ? value : settings.venues[0] ? settings.venues[0].id : "";
-}
-STYLES.forEach(function (st) { opt($("m-look"), st.id, st.name); });
 function graphicLabel(a) {
   if (!a.graphic || a.graphic === "suggest") return "Suggested: " + iconName(suggestFor(a.title, a.type));
   if (a.graphic === "auto") return "Auto pattern: " + (GRAPHICS.filter(function (g) { return g.id === graphicOf(a); })[0] || { name: "Sunburst" }).name;
   var f = GRAPHICS.concat(ICONS).filter(function (g) { return g.id === a.graphic; })[0];
   return f ? f.name : a.graphic;
 }
+// datetime-local wants local "YYYY-MM-DDTHH:MM".
+function toLocalInput(ms) { var d = new Date(ms); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+function hhmm(ms) { var d = new Date(ms); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+
+// key (an activity's id, or "new…" for one not saved yet) → { kind: "new" | "edit" | "delete", ... }: changes applied,
+// waiting for Save all.
+var actStage = {};
+// key → open editor. newKeys: new activities (applied or not yet), in the order they were added (they list last).
+var eds = {}, newKeys = [];
+function effActs() {
+  var out = acts.filter(function (a) { var st = actStage[a.id]; return !(st && st.kind === "delete"); })
+    .map(function (a) { var st = actStage[a.id]; return st && st.kind === "edit" ? Object.assign({}, a, st.act, { id: a.id }) : a; });
+  Object.keys(actStage).forEach(function (k) { var st = actStage[k]; if (st.kind === "new") out.push(Object.assign({}, st.act, { id: k })); });
+  return out;
+}
+function isNewKey(k) { return k.indexOf("new") === 0; }
+
+function makeEditor(key, a) {
+  var html = $("m-tmpl").innerHTML.replace(/(id|for)="(m-[a-z-]+)"/g, function (m, attr, id) { return attr + '="' + id + "--" + key + '"'; });
+  var w = el("div"); w.innerHTML = html;
+  var e = { key: key, a: a || null, isNew: !a, el: w.firstElementChild, delArmed: false };
+  e.el.hidden = true; // shown by panelIn when the row opens, so it slides in (rule 7)
+  e.f = function (name) { return document.getElementById(name + "--" + key) || e.el.querySelector('[id="' + name + "--" + key + '"]'); };
+  // The open heading's buttons and message are made once and kept, so a press is never lost to a redraw (rule 5).
+  e.ctl = el("div", "acc-ctl");
+  e.ctl.innerHTML = '<button type="button" class="btn" data-k="apply">Apply</button><button type="button" class="btn ghost" data-k="undo">Undo</button><button type="button" class="danger" data-k="delete">Delete</button>';
+  e.k = function (k) { return e.ctl.querySelector('[data-k="' + k + '"]'); };
+  e.st = el("span", "status acc-status"); e.st.setAttribute("role", "status");
+  ["click", "keydown"].forEach(function (t) { e.ctl.addEventListener(t, function (ev) { ev.stopPropagation(); }); });
+  Object.keys(TYPES).forEach(function (k) { opt(e.f("m-type"), k, TYPES[k]); });
+  STYLES.forEach(function (st) { opt(e.f("m-look"), st.id, st.name); });
+  var form = e.el.querySelector("form");
+  form.addEventListener("submit", function (ev) { ev.preventDefault(); edApply(e); });
+  form.addEventListener("input", function () { e.st.classList.remove("bad"); edMenuFields(e); edPreview(e); edMark(e); });
+  form.addEventListener("change", function () { edMenuFields(e); edPreview(e); edMark(e); });
+  e.f("m-hasgm").addEventListener("change", function () { e.f("m-gm-field").hidden = !e.f("m-hasgm").checked; if (e.f("m-hasgm").checked) e.f("m-gm").focus(); });
+  // Name and type drive the graphic suggestion: refresh its label, keep whatever the admin picked.
+  e.f("m-title").addEventListener("input", function () { edGraphics(e, e.f("m-graphic").value); });
+  e.f("m-type").addEventListener("change", function () {
+    // The 50/50's menu button text starts as "50/50"; it can be changed.
+    if (e.f("m-type").value === "draw" && !e.f("m-menutext").value.trim()) e.f("m-menutext").value = "50/50";
+    edGraphics(e, e.f("m-graphic").value); edMenuFields(e);
+  });
+  e.k("apply").addEventListener("click", function () { edApply(e); });
+  e.k("undo").addEventListener("click", function () { edUndo(e); });
+  e.k("delete").addEventListener("click", function () { edDelete(e); });
+  return e;
+}
+// The Where list follows the venues admins have set up; an activity at a removed venue keeps it listed.
+function edVenues(e, keep) {
+  var sel = e.f("m-venue"), value = keep || sel.value;
+  sel.replaceChildren();
+  settings.venues.forEach(function (v) { opt(sel, v.id, v.name || "Untitled venue"); });
+  if (value && !VENUES[value]) opt(sel, value, value + " (removed)");
+  sel.value = value && sel.querySelector('option[value="' + CSS.escape(value) + '"]') ? value : settings.venues[0] ? settings.venues[0].id : "";
+}
 // The graphic list's first option names tonight's suggestion, so it changes as the name or type changes.
-function fillGraphics(value) {
-  var sel = $("m-graphic"); sel.replaceChildren();
-  opt(sel, "suggest", "Suggested: " + iconName(suggestFor($("m-title").value, $("m-type").value)));
+function edGraphics(e, value) {
+  var sel = e.f("m-graphic"); sel.replaceChildren();
+  opt(sel, "suggest", "Suggested: " + iconName(suggestFor(e.f("m-title").value, e.f("m-type").value)));
   opt(sel, "auto", "Auto pattern (cycles)");
   [["Patterns", GRAPHICS], ["Icons", ICONS]].forEach(function (grp) {
     var og = document.createElement("optgroup"); og.label = grp[0];
@@ -830,248 +901,268 @@ function fillGraphics(value) {
   });
   sel.value = value || "suggest";
 }
-// datetime-local wants local "YYYY-MM-DDTHH:MM".
-function toLocalInput(ms) { var d = new Date(ms); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
-function hhmm(ms) { var d = new Date(ms); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
-function formActivity() {
-  var start = new Date($("m-start").value).getTime();
+// Only one 50/50: offer the type only when no other activity already is the 50/50.
+function edTypes(e) {
+  var taken = otherDraw(e.a), d = e.f("m-type").querySelector('option[value="draw"]');
+  d.disabled = !!taken; d.textContent = taken ? "50/50 (already: " + taken.title + ")" : "50/50 (special, only one)";
+  e.f("m-type").querySelector('option[value="tickets"]').textContent = "Draws (special, gets its own menu link)";
+}
+function edValues(e) {
+  var f = e.f;
   return {
-    id: editing ? editing.id : "draft", start: isFinite(start) ? start : Date.now(), len: parseInt($("m-len").value, 10) || 30,
-    schedLen: editing ? editing.schedLen : null,
-    title: $("m-title").value.trim() || "New activity", tag: $("m-tag").value.trim(), type: $("m-type").value,
-    venue: $("m-venue").value, host: $("m-host").value.trim(), style: $("m-look").value, graphic: $("m-graphic").value,
-    hasManager: $("m-hasgm").checked, manager: $("m-gm").value.trim(), winners: editing ? editing.winners || [] : [],
-    slots: editing && editing.slots && editing.slots.length ? editing.slots : $("m-type").value === "tickets" ? newSlots(10) : [],
-    resultsFinal: editing ? !!editing.resultsFinal : false,
-    menuShow: $("m-menushow").checked, menuText: $("m-menutext").value.trim()
+    title: f("m-title").value.trim(), tag: f("m-tag").value.trim(), type: f("m-type").value, venue: f("m-venue").value,
+    start: new Date(f("m-start").value).getTime(), len: parseInt(f("m-len").value, 10), host: f("m-host").value.trim(),
+    style: f("m-look").value, graphic: f("m-graphic").value, hasManager: f("m-hasgm").checked, manager: f("m-gm").value.trim(),
+    menuShow: f("m-menushow").checked, menuText: f("m-menutext").value.trim()
+  };
+}
+function edSetValues(e, v) {
+  var f = e.f;
+  f("m-title").value = v.title; f("m-tag").value = v.tag; f("m-type").value = v.type; edVenues(e, v.venue);
+  f("m-start").value = isFinite(v.start) ? toLocalInput(v.start) : ""; f("m-len").value = isFinite(v.len) ? v.len : ""; f("m-host").value = v.host;
+  f("m-hasgm").checked = v.hasManager; f("m-gm").value = v.manager; f("m-gm-field").hidden = !v.hasManager;
+  f("m-look").value = v.style; edGraphics(e, v.graphic);
+  f("m-menushow").checked = v.menuShow; f("m-menutext").value = v.menuText;
+  edMenuFields(e); edPreview(e);
+}
+// The values a saved activity opens with (menu text from its name if it has none yet).
+function savedValues(a) {
+  return { title: a.title, tag: a.tag || "", type: a.type, venue: a.venue, start: startOf(a), len: a.len, host: a.host || "", style: a.style,
+    graphic: a.graphic || "suggest", hasManager: !!a.hasManager, manager: a.manager || "", menuShow: menuOn(a),
+    menuText: String(a.menuText || "").trim() || (SPECIAL[a.type] ? defaultMenuText(a) : "") };
+}
+function blankValues() {
+  return { title: "", tag: "", type: "game", venue: VENUES.stage ? "stage" : (settings.venues[0] || {}).id || "", start: Math.ceil(Date.now() / (15 * MIN)) * 15 * MIN,
+    len: 30, host: "", style: STYLES[acts.length % STYLES.length].id, graphic: "suggest", hasManager: false, manager: "", menuShow: true, menuText: "" };
+}
+function edActivity(e) {
+  var v = edValues(e), a = e.a;
+  return {
+    id: a ? a.id : e.key, start: isFinite(v.start) ? v.start : Date.now(), len: v.len || 30, schedLen: a ? a.schedLen : null,
+    title: v.title || "New activity", tag: v.tag, type: v.type, venue: v.venue, host: v.host, style: v.style, graphic: v.graphic,
+    hasManager: v.hasManager, manager: v.manager, winners: a ? a.winners || [] : [],
+    slots: a && a.slots && a.slots.length ? a.slots : v.type === "tickets" ? newSlots(10) : [],
+    resultsFinal: a ? !!a.resultsFinal : false, menuShow: v.menuShow, menuText: v.menuText
   };
 }
 // The 50/50 and Draws get menu settings: a tick and a required menu button text of 5 to 14 characters.
-function markMenuFields() {
-  var special = !!SPECIAL[$("m-type").value], on = $("m-menushow").checked, n = $("m-menutext").value.trim().length;
-  $("m-menu").hidden = !special; $("m-menutext-field").hidden = !on;
-  $("m-menucount").textContent = n + " / " + MENU_MAX + " characters (at least " + MENU_MIN + ")";
-  $("m-menucount").classList.toggle("short", n < MENU_MIN);
-  $("m-menutext").classList.toggle("bad-in", special && on && n < MENU_MIN);
+function edMenuFields(e) {
+  var f = e.f, special = !!SPECIAL[f("m-type").value], on = f("m-menushow").checked, n = f("m-menutext").value.trim().length;
+  f("m-menu").hidden = !special; f("m-menutext-field").hidden = !on;
+  f("m-menucount").textContent = n + " / " + MENU_MAX + " characters (at least " + MENU_MIN + ")";
+  f("m-menucount").classList.toggle("short", n < MENU_MIN);
+  f("m-menutext").classList.toggle("bad-in", special && on && n < MENU_MIN);
 }
-// The menu preview in the 50/50 and Draws editor: the menu as it will be with everything applied. It changes when
-// Apply is pressed, not while typing, and glows when it does (MOTION-RULES rule 4).
-var menuLineWas = null;
-function renderMenuLine() {
-  var m = menuModel(effActs()), box = $("m-menuprev");
+function edPreview(e) { e.el.querySelector(".m-preview").replaceChildren(cardFor(edActivity(e), Date.now(), { static: true, heading: "h3" })); }
+// Every open editor's menu preview shows the menu with everything applied. It changes when Apply is pressed, not while
+// typing, and glows only in the editor you applied in (MOTION-RULES rule 4).
+function menuPreviews(glowIn) {
+  var m = menuModel(effActs());
   var h = "Menu: " + menuText(m).join(" · ") + (m.fold ? "\nDraws ▾ opens: " + m.tickets.map(menuLabel).join(" · ") : "");
-  if (box.textContent === h) return;
-  box.textContent = h;
-  if (menuLineWas !== null && menuLineWas !== h) glow(box);
-  menuLineWas = h;
+  Object.keys(eds).forEach(function (k) { var b = eds[k].f("m-menuprev"); if (b.textContent !== h) { b.textContent = h; if (eds[k] === glowIn) glow(b); } });
 }
-function renderPreview() { $("m-preview").replaceChildren(cardFor(formActivity(), Date.now(), { static: true, heading: "h3" })); }
-function renderActList() {
-  var list = $("m-list"); list.replaceChildren();
-  var now = Date.now();
-  var rows = sorted().map(function (a) { return { a: a, key: a.id, st: actStage[a.id] }; });
-  Object.keys(actStage).forEach(function (k) { if (actStage[k].kind === "new") rows.push({ a: null, key: k, st: actStage[k] }); });
-  rows.forEach(function (r) {
-    var st = r.st, a = st && st.act ? Object.assign({}, r.a || {}, st.act, { id: r.a ? r.a.id : r.key }) : r.a;
-    var li = el("li", "act-row" + ((editing && r.a && editing.id === r.a.id) || (editingKey && editingKey === r.key) ? " editing" : "") + (st ? " staged" : "") + (st && st.kind === "delete" ? " deleting" : ""));
-    var mini = el("div", "mini"); mini.append(cardFor(a, now, { static: true, heading: "h3" }));
-    var n = el("div", "n");
-    n.append(el("b", null, a.title), el("span", null, clock(startOf(a)) + " · " + (VENUES[a.venue] || a.venue) + " · " + a.len + " min"),
-      el("span", null, (STYLES.filter(function (x) { return x.id === a.style; })[0] || { name: a.style }).name + " · " + graphicLabel(a)));
-    if (a.hasManager) {
-      var chipLine = el("span"); chipLine.style.marginTop = "6px";
-      chipLine.append(el("span", "gm-chip", "Game manager: " + a.manager));
-      if ((a.winners || []).length) chipLine.append(document.createTextNode("  " + a.winners.length + (a.winners.length === 1 ? " winner" : " winners")));
-      n.append(chipLine);
-    }
-    if (st) n.append(el("span", "unsaved staged-note", st.kind === "new" ? "New, unsaved" : st.kind === "delete" ? "Will be deleted when you press Save all" : "Unsaved change"));
-    var btns = el("div"); btns.style.cssText = "display:flex;flex-direction:column;gap:8px";
-    if (!st || st.kind !== "delete") {
-      var b = el("button", "btn ghost", "Edit"); b.type = "button";
-      b.addEventListener("click", function () { openEditorSafely(r.a, r.a ? null : r.key); });
-      btns.append(b);
-    }
-    if (st) {
-      var u = el("button", "btn ghost", "Undo"); u.type = "button";
-      u.addEventListener("click", function () { delete actStage[r.key]; if ((editing && r.a && editing.id === r.a.id) || editingKey === r.key) closeEditor(); renderActList(); markPageBars(); });
-      btns.append(u);
-    }
-    if (r.a && !st && (r.a.hasManager || SPECIAL[r.a.type])) { var g = el("a", "btn", SPECIAL[r.a.type] ? SPECIAL[r.a.type] + " screen" : "Game screen"); g.href = "#gm-" + r.a.id; btns.append(g); }
-    li.append(mini, n, btns); list.append(li);
-  });
-  if (!rows.length) list.append(el("li", "meta", "No activities yet. Add one, or load the sample night to try things out."));
-  $("acts-box").classList.toggle("dirty", Object.keys(actStage).length > 0 || (!!editorShown && editorArea.dirty()));
-  $("m-clear").hidden = !acts.length;
-  renderMenuLine();
+function edPending(e) { return !same(edValues(e), e.applied); }
+// Messages on the open heading: "Press Apply…" while typing, and "Can't apply: …" errors (they shake).
+function edStatus(e, text, kind) { e.st.textContent = text; e.st.className = "status acc-status" + (kind ? " " + kind : ""); if (kind === "bad") shake(e.st); }
+function edMark(e) {
+  var p = edPending(e);
+  e.k("apply").disabled = !p; e.k("undo").disabled = !p && !actStage[e.key];
+  e.k("delete").hidden = e.isNew && !actStage[e.key];
+  if (p && !e.st.classList.contains("bad")) edStatus(e, "Press Apply to use these changes.", "unsaved");
+  if (!p && e.st.classList.contains("unsaved")) edStatus(e, "");
+  markActs(); markPageBars();
 }
-// The editor's current values, compared with what it opened with to tell whether anything changed.
-var editorBase = null;
-function editorValues() {
-  return {
-    title: $("m-title").value.trim(), tag: $("m-tag").value.trim(), type: $("m-type").value, venue: $("m-venue").value,
-    start: new Date($("m-start").value).getTime(), len: parseInt($("m-len").value, 10), host: $("m-host").value.trim(),
-    style: $("m-look").value, graphic: $("m-graphic").value, hasManager: $("m-hasgm").checked, manager: $("m-gm").value.trim(),
-    menuShow: $("m-menushow").checked, menuText: $("m-menutext").value.trim()
-  };
-}
-// The values the editor opened with: the applied ones if this activity already has applied changes.
-var editorShown = null;
-var editorArea = {
-  name: "Activity editor", statusId: "m-status", shown: function () { return adminShown() && !$("m-editor").hidden && !!editorShown; },
-  dirty: function () { return !!editorShown && !same(editorValues(), editorShown); },
-  pending: function () { return editorArea.shown() && editorArea.dirty(); },
-  applied: function () { return 0; },
-  discard: function () { closeEditor(); },
-  // The editor keeps its own Apply and Cancel; it just shows whether there are changes to apply.
-  mark: function () {
-    var st = $("m-status"), d = editorArea.dirty();
-    $("m-editor").classList.toggle("dirty", d);
-    if (d && !st.classList.contains("bad")) { st.textContent = "Press Apply to use these changes."; st.classList.add("unsaved"); }
-    if (!d && st.classList.contains("unsaved")) { st.textContent = ""; st.classList.remove("unsaved"); }
+function markActs() { $("acts-box").classList.toggle("dirty", Object.keys(actStage).length > 0 || Object.keys(eds).some(function (k) { return edPending(eds[k]); })); }
+
+// Saves only the fields the editor shows and the admin changed (rule 5), so a winner or ticket added on a game screen
+// while the editor was open is never wiped out.
+var EDITOR_FIELDS = { title: "title", tag: "tag", type: "type", venue: "venue", host: "host", style: "style", graphic: "graphic", hasManager: "hasManager", manager: "manager", menuShow: "menuShow", menuText: "menuText" };
+function edApply(e) {
+  if (!edPending(e)) return;
+  var v = edValues(e), a = e.a;
+  var no = function (t) { edStatus(e, "Can't apply: " + t, "bad"); };
+  if (!v.title) return no("give the activity a name.");
+  if (!isFinite(v.start)) return no("pick a start date and time.");
+  if (v.type === "draw" && otherDraw(a)) return no("there's already a 50/50 (" + otherDraw(a).title + "). There can only be one.");
+  var mt = v.menuText.length;
+  if (SPECIAL[v.type] && v.menuShow && (mt < MENU_MIN || mt > MENU_MAX)) return no("the menu button text needs " + MENU_MIN + " to " + MENU_MAX + " characters (it has " + mt + "). Or untick Show Navigation Button in the Menu.");
+  if (v.hasManager && !v.manager) return no("add the game manager's name, or switch the game manager off.");
+  if (!(v.len >= 5 && v.len <= 720)) return no("length must be between 5 and 720 minutes (12 hours).");
+  var wp = a ? windowProblem(startOf(a), endOf(a), v.start, v.start + v.len * MIN) : windowProblem(null, null, v.start, v.start + v.len * MIN);
+  if (wp) return no(wp + " Change the event times on the run sheet first if the night is longer.");
+  var staged;
+  // Making an activity the 50/50 claims the 50/50 slot in the same save (LOGIC-RULES TYPE-1).
+  if (!a) {
+    var f = edActivity(e); f.schedLen = null;
+    staged = { kind: "new", values: v, act: f, doc: toDoc(f), becomesDraw: v.type === "draw", title: v.title };
+  } else {
+    var fields = {}, base = savedValues(byId(a.id) || a);
+    Object.keys(EDITOR_FIELDS).forEach(function (k) { if (/^menu/.test(k) && !SPECIAL[v.type]) return; if (v[k] !== base[k]) fields[EDITOR_FIELDS[k]] = k === "title" ? v[k].slice(0, 60) : k === "tag" ? v[k].slice(0, 80) : v[k]; });
+    // A new start or length is a new schedule, so any "moved on the night" note goes.
+    if (v.start !== base.start) fields.start = Timestamp.fromMillis(v.start);
+    if (v.len !== base.len) fields.length = v.len;
+    if (fields.start || fields.length) { fields.schedLength = deleteField(); fields.schedStart = deleteField(); }
+    // Turning an activity into a Draws gives it a numbered prize list if it has none.
+    if (fields.type === "tickets" && !(byId(a.id) || a).slots.length) fields.slots = newSlots(10);
+    staged = Object.keys(fields).length ? { kind: "edit", id: a.id, values: v, act: edActivity(e), fields: fields, becomesDraw: v.type === "draw" && base.type !== "draw", title: v.title } : null;
   }
+  if (staged) actStage[e.key] = staged; else delete actStage[e.key];
+  e.applied = edValues(e);
+  edStatus(e, ""); renderActList(); menuPreviews(e); edMark(e);
+  // The heading's tag shows it was applied, and glows (rule 4). Apply keeps the activity open (ADMIN-3).
+  var tag = rowOf(e.key) && rowOf(e.key).querySelector(".staged-note"); if (tag) glow(tag);
+}
+// Undo: the first press puts the fields back to the last Apply; with nothing typed since, it drops the applied change
+// (back to what's saved). A new activity with nothing left to undo is removed, as it was never saved.
+function edUndo(e) {
+  if (edPending(e)) { edSetValues(e, e.applied); edStatus(e, ""); edMark(e); return; }
+  var st = actStage[e.key]; if (!st) return;
+  if (e.isNew) { removeNew(e.key); return; }
+  delete actStage[e.key];
+  edSetValues(e, savedValues(byId(e.key) || e.a)); e.applied = edValues(e);
+  renderActList(); menuPreviews(e); edMark(e);
+}
+// Delete is deliberate (rule 6): two taps, then the row folds, crossed out, until Save all.
+function edDelete(e) {
+  if (!e.delArmed) { e.delArmed = true; e.k("delete").textContent = "Tap again to delete"; return; }
+  if (e.isNew) { removeNew(e.key); return; }
+  actStage[e.key] = { kind: "delete", id: e.key, title: e.a.title };
+  foldRow(e.key, true);
+}
+function removeNew(key) {
+  var nm = (actStage[key] && actStage[key].title) || (eds[key] && edValues(eds[key]).title) || "the new activity";
+  var before = rowPositions(); delete actStage[key]; delete eds[key]; newKeys = newKeys.filter(function (k) { return k !== key; });
+  renderActList(before); markPageBars(); menuPreviews(null);
+  ok("m-done", "Removed “" + nm + "” (it was never saved)."); glow($("m-done"));
+}
+function openRow(key) {
+  if (eds[key]) return;
+  var a = isNewKey(key) ? null : byId(key), e = makeEditor(key, a);
+  eds[key] = e;
+  edTypes(e);
+  edSetValues(e, actStage[key] && actStage[key].values ? actStage[key].values : a ? savedValues(a) : blankValues());
+  e.applied = actStage[key] && actStage[key].values ? edValues(e) : a ? edValues(e) : null;
+  if (!e.applied) e.applied = edValues(e); // a new activity's blank form counts as nothing typed yet
+  renderActList(); menuPreviews(null); edMark(e);
+  panelIn(e.el);
+  return e;
+}
+// Folding slides the editor out (rule 7); with changes not applied it asks first: Stay, or Lose your changes.
+function foldRow(key, force) {
+  var e = eds[key]; if (!e) return;
+  var go = function () {
+    var done = function () { var before = rowPositions(); delete eds[key];
+      if (e.isNew && !actStage[key]) newKeys = newKeys.filter(function (k) { return k !== key; }); // never applied: it goes
+      renderActList(before); markPageBars(); };
+    if (!canMove()) { done(); return; }
+    e.el.classList.add("panel-out"); setTimeout(function () { e.el.classList.remove("panel-out"); done(); }, 250);
+  };
+  if (!force && edPending(e)) askLeave(go, [{ discard: function () {}, mark: function () {} }], { text: "This activity has changes you haven't applied.", go: "Lose your changes" });
+  else go();
+}
+// Rows that move slide from their old place (rule 6), measured within the page so scrolling never counts.
+function rowPositions() { var m = {}; [].forEach.call($("m-list").children, function (li) { if (li.dataset.key) m[li.dataset.key] = li.getBoundingClientRect().top + scrollY; }); return m; }
+function rowOf(key) { return $("m-list").querySelector('[data-key="' + CSS.escape(key) + '"]'); }
+function slideRows(before, glowKeys) {
+  [].forEach.call($("m-list").children, function (li) {
+    var was = before[li.dataset.key]; if (was == null || !canMove()) return;
+    var dy = was - (li.getBoundingClientRect().top + scrollY); if (Math.abs(dy) < 2) return;
+    li.style.transition = "none"; li.style.transform = "translateY(" + dy + "px)"; void li.offsetWidth;
+    li.style.transition = "transform 250ms ease-out"; li.style.transform = "";
+  });
+  if (glowKeys) setTimeout(function () { glowKeys.forEach(function (k) { var r = rowOf(k); if (r) glow(r.querySelector(".acc-head")); }); }, canMove() ? 250 : 0);
+}
+// Rows are kept between redraws and only moved when their order changes, so an editor being typed in keeps its focus.
+function renderActList(before, glowKeys) {
+  var list = $("m-list"), now = Date.now();
+  // An activity someone else deleted closes its editor; its applied changes go with it.
+  Object.keys(eds).forEach(function (k) { if (!isNewKey(k) && !byId(k)) { delete eds[k]; delete actStage[k]; } });
+  Object.keys(actStage).forEach(function (k) { if (!isNewKey(k) && !byId(k)) delete actStage[k]; });
+  var rows = sorted().map(function (a) { return { a: a, key: a.id, st: actStage[a.id] }; });
+  newKeys.forEach(function (k) { rows.push({ a: null, key: k, st: actStage[k] || null }); });
+  var keep = {};
+  rows.forEach(function (r, i) {
+    var st = r.st, e = eds[r.key], open = !!e, del = st && st.kind === "delete";
+    var a = st && st.act ? Object.assign({}, r.a || {}, st.act, { id: r.a ? r.a.id : r.key }) : r.a || (e ? edActivity(e) : null);
+    var li = rowOf(r.key);
+    if (!li) { li = el("li", "acc-row"); li.dataset.key = r.key; }
+    li.className = "acc-row" + (open ? " open" : "");
+    keep[r.key] = 1;
+    var head = el("div", "act-row acc-head" + (open ? " editing" : "") + (del ? " deleting" : ""));
+    head.setAttribute("role", "button"); head.tabIndex = 0; head.setAttribute("aria-expanded", String(open));
+    var mini = el("div", "mini"); mini.append(cardFor(a, now, { static: true, heading: "h3" }));
+    var n = el("div", "n"), b = el("b");
+    b.append(el("span", "acc-caret", open ? "▾" : "▸"), document.createTextNode(" " + (r.a || st ? a.title : (edValues(e).title || "New activity"))));
+    n.append(b);
+    if (r.a || st) n.append(el("span", null, clock(startOf(a)) + " · " + (VENUES[a.venue] || a.venue) + " · " + a.len + " min"));
+    if ((r.a || st) && a.hasManager) {
+      var cl = el("span"); cl.style.marginTop = "6px"; cl.append(el("span", "gm-chip", "Game manager: " + a.manager));
+      if ((a.winners || []).length) cl.append(document.createTextNode("  " + a.winners.length + (a.winners.length === 1 ? " winner" : " winners")));
+      n.append(cl);
+    }
+    if (st) n.append(el("span", "unsaved staged-note", st.kind === "new" ? "New, unsaved" : del ? "Will be deleted when you press Save all" : "Unsaved change"));
+    else if (!r.a) n.append(el("span", "unsaved staged-note", "New. Fill it in, then Apply."));
+    var btns;
+    if (open) { btns = e.ctl; n.append(e.st); }
+    else {
+      btns = el("div", "acc-btns");
+      if (st) { var u = el("button", "btn ghost", "Undo"); u.type = "button"; u.addEventListener("click", function (ev) { ev.stopPropagation(); dropStage(r.key); }); btns.append(u); }
+      if (r.a && !st && (r.a.hasManager || SPECIAL[r.a.type])) { var g = el("a", "btn", SPECIAL[r.a.type] ? SPECIAL[r.a.type] + " screen" : "Game screen"); g.href = "#gm-" + r.a.id; g.addEventListener("click", function (ev) { ev.stopPropagation(); }); btns.append(g); }
+    }
+    head.append(mini, n, btns);
+    var toggle = function () {
+      if (del) { ok("m-done", "Undo the delete first to edit it."); glow($("m-done")); return; }
+      if (eds[r.key]) foldRow(r.key); else openRow(r.key);
+    };
+    head.addEventListener("click", toggle);
+    head.addEventListener("keydown", function (ev) { if (ev.target === head && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); toggle(); } });
+    var old = li.querySelector(":scope > .acc-head");
+    if (old) li.replaceChild(head, old); else li.prepend(head);
+    if (open && e.el.parentNode !== li) li.append(e.el);
+    if (!open) [].forEach.call(li.querySelectorAll(":scope > .acc-editor"), function (x) { x.remove(); });
+    if (list.children[i] !== li) list.insertBefore(li, list.children[i] || null);
+  });
+  [].slice.call(list.children).forEach(function (li) { if (!li.dataset.key || !keep[li.dataset.key]) li.remove(); });
+  if (!rows.length) list.append(el("li", "meta", "No activities yet. Add one to get started."));
+  markActs();
+  $("m-clear").hidden = !acts.length;
+  if (before) slideRows(before, glowKeys);
+}
+// Undo on a folded heading drops that row's applied change (a new activity goes).
+function dropStage(key) {
+  if (eds[key]) { edUndo(eds[key]); return; }
+  if (isNewKey(key)) { removeNew(key); return; }
+  delete actStage[key]; renderActList(); menuPreviews(null); markPageBars();
+}
+// The open editors count as one area for leaving the page and the save bar (rule 4).
+var editorArea = {
+  name: "the open activities", statusId: "m-done", shown: adminShown,
+  dirty: function () { return Object.keys(eds).some(function (k) { return edPending(eds[k]); }); },
+  pending: function () { return editorArea.dirty(); },
+  applied: function () { return 0; },
+  // Leaving without saving: open editors close; new activities that were never applied go.
+  discard: function () { Object.keys(eds).forEach(function (k) { if (eds[k].isNew && !actStage[k]) newKeys = newKeys.filter(function (x) { return x !== k; }); }); eds = {}; renderActList(); },
+  mark: function () { markActs(); }
 };
 areas.push(editorArea);
-
-// ---- Activities: changes applied in the editor wait here until Save all ----
-// key (an activity's id, or "new…" for one not saved yet) → { kind: "new" | "edit" | "delete", ... }
-var actStage = {}, editingKey = null;
-function effActs() {
-  var out = acts.filter(function (a) { var st = actStage[a.id]; return !(st && st.kind === "delete"); })
-    .map(function (a) { var st = actStage[a.id]; return st && st.kind === "edit" ? Object.assign({}, a, st.act, { id: a.id }) : a; });
-  Object.keys(actStage).forEach(function (k) { var st = actStage[k]; if (st.kind === "new") out.push(Object.assign({}, st.act, { id: k })); });
-  return out;
-}
 var actStageArea = {
   name: "Activities", statusId: "m-done", shown: adminShown,
   dirty: function () { return Object.keys(actStage).length > 0; },
   pending: function () { return false; }, applied: function () { return Object.keys(actStage).length; },
-  discard: function () { actStage = {}; }, redraw: function () { renderActList(); }, mark: function () {}
+  discard: function () { actStage = {}; newKeys = newKeys.filter(function (k) { return eds[k]; }); Object.keys(eds).forEach(function (k) { var e = eds[k]; if (e.isNew) { delete eds[k]; newKeys = newKeys.filter(function (x) { return x !== k; }); } else { edSetValues(e, savedValues(byId(k) || e.a)); e.applied = edValues(e); } }); },
+  redraw: function () { renderActList(); menuPreviews(null); }, mark: function () {}
 };
 areas.push(actStageArea);
-function setEditorValues(v) {
-  $("m-title").value = v.title; $("m-tag").value = v.tag; $("m-type").value = v.type; fillVenueOptions(v.venue);
-  $("m-start").value = toLocalInput(v.start); $("m-len").value = v.len; $("m-host").value = v.host;
-  $("m-hasgm").checked = v.hasManager; $("m-gm").value = v.manager; $("m-gm-field").hidden = !v.hasManager;
-  $("m-look").value = v.style; fillGraphics(v.graphic);
-  $("m-menushow").checked = v.menuShow; $("m-menutext").value = v.menuText; markMenuFields();
-}
-// Opening another activity while this one has changes not applied yet asks first (rule 4).
-function openEditorSafely(a, key) {
-  if (editorArea.shown() && editorArea.dirty()) askLeave(function () { openEditor(a, key); }, [editorArea]);
-  else openEditor(a, key);
-}
-function openEditor(a, key) {
-  isNew = !a;
-  editing = a || null; editingKey = key || null;
-  delArmed = false; $("m-delete").textContent = "Delete"; $("m-delete").hidden = isNew && !editingKey;
-  $("m-form-title").textContent = isNew ? "New activity" : "Edit activity";
-  $("m-title").value = a ? a.title : "";
-  $("m-tag").value = a ? a.tag : "";
-  // Only one 50/50: offer the type only when no other activity already is the 50/50.
-  var taken = otherDraw(a);
-  var drawOpt = $("m-type").querySelector('option[value="draw"]');
-  drawOpt.disabled = !!taken;
-  drawOpt.textContent = taken ? "50/50 (already: " + taken.title + ")" : "50/50 (special, only one)";
-  $("m-type").querySelector('option[value="tickets"]').textContent = "Draws (special, gets its own menu link)";
-  $("m-type").value = a ? a.type : "game";
-  fillVenueOptions(a ? a.venue : VENUES.stage ? "stage" : "");
-  $("m-start").value = toLocalInput(a ? startOf(a) : Math.ceil(Date.now() / (15 * MIN)) * 15 * MIN);
-  $("m-len").value = a ? a.len : 30;
-  $("m-host").value = a ? a.host : "";
-  $("m-hasgm").checked = !!(a && a.hasManager);
-  $("m-gm").value = a ? a.manager || "" : "";
-  $("m-gm-field").hidden = !$("m-hasgm").checked;
-  $("m-look").value = a ? a.style : STYLES[acts.length % STYLES.length].id;
-  fillGraphics(a ? a.graphic || "suggest" : "suggest");
-  $("m-menushow").checked = a ? menuOn(a) : true;
-  $("m-menutext").value = a ? (String(a.menuText || "").trim() || (SPECIAL[a.type] ? defaultMenuText(a) : "")) : "";
-  markMenuFields();
-  $("m-status").classList.remove("unsaved"); ok("m-status", "");
-  panelIn($("m-editor"));
-  // A new activity counts as unsaved from the start: leaving would lose it.
-  editorBase = isNew ? {} : editorValues();
-  // Changes already applied (not saved yet) open in the editor.
-  var staged = actStage[editingKey || (a && a.id)];
-  if (staged && staged.values) setEditorValues(staged.values);
-  editorShown = staged && staged.values ? editorValues() : editorBase;
-  renderPreview(); renderActList(); editorArea.mark();
-  $("m-editor").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-  $("m-title").focus({ preventScroll: true });
-}
-function closeEditor() { panelOut($("m-editor")); $("m-editor").classList.remove("dirty"); editing = null; isNew = false; editorBase = null; editorShown = null; editingKey = null; renderActList(); markPageBars(); }
-$("m-add").addEventListener("click", function () { openEditorSafely(null); });
-$("m-hasgm").addEventListener("change", function () { $("m-gm-field").hidden = !$("m-hasgm").checked; if ($("m-hasgm").checked) $("m-gm").focus(); });
-// Cancel throws the draft away (rule 4).
-$("m-cancel").addEventListener("click", closeEditor);
-["m-title", "m-tag", "m-start", "m-len", "m-host", "m-gm"].forEach(function (id) { $(id).addEventListener("input", function () { renderPreview(); editorArea.mark(); }); });
-["m-venue", "m-look", "m-graphic", "m-hasgm"].forEach(function (id) { $(id).addEventListener("change", function () { renderPreview(); editorArea.mark(); }); });
-$("m-menushow").addEventListener("change", function () { markMenuFields(); editorArea.mark(); });
-$("m-menutext").addEventListener("input", function () { markMenuFields(); editorArea.mark(); });
-// Name and type drive the suggestion: refresh its label, keep whatever the admin picked.
-$("m-title").addEventListener("input", function () { fillGraphics($("m-graphic").value); renderPreview(); });
-$("m-type").addEventListener("change", function () {
-  // The 50/50's menu button text starts as "50/50"; it can be changed.
-  if ($("m-type").value === "draw" && !$("m-menutext").value.trim()) $("m-menutext").value = "50/50";
-  markMenuFields(); fillGraphics($("m-graphic").value); renderPreview(); editorArea.mark();
+// Add activity: a new row opens at the bottom; any other open rows stay open.
+$("m-add").addEventListener("click", function () {
+  var key = "new" + Date.now().toString(36);
+  newKeys.push(key);
+  var e = openRow(key);
+  rowOf(key).scrollIntoView({ behavior: canMove() ? "smooth" : "auto", block: "start" });
+  e.f("m-title").focus({ preventScroll: true });
 });
-// Saves only the fields the editor shows and the admin changed (rule 5), so a winner or ticket
-// added on a game screen while the editor was open is never wiped out.
-var EDITOR_FIELDS = { title: "title", tag: "tag", type: "type", venue: "venue", host: "host", style: "style", graphic: "graphic", hasManager: "hasManager", manager: "manager", menuShow: "menuShow", menuText: "menuText" };
-$("m-form").addEventListener("submit", function (e) {
-  e.preventDefault();
-  if (!$("m-title").value.trim()) { setStatus("m-status", "Give the activity a name.", true); return; }
-  if (!isFinite(new Date($("m-start").value).getTime())) { setStatus("m-status", "Pick a start date and time.", true); return; }
-  if ($("m-type").value === "draw" && otherDraw(editing)) { setStatus("m-status", "There's already a 50/50 (" + otherDraw(editing).title + "). There can only be one.", true); return; }
-  var mt = $("m-menutext").value.trim().length;
-  if (SPECIAL[$("m-type").value] && $("m-menushow").checked && (mt < MENU_MIN || mt > MENU_MAX)) { setStatus("m-status", "Can't apply: the menu button text needs " + MENU_MIN + " to " + MENU_MAX + " characters (it has " + mt + "). Or untick Show Navigation Button in the Menu.", true); return; }
-  if ($("m-hasgm").checked && !$("m-gm").value.trim()) { setStatus("m-status", "Add the game manager's name, or switch the game manager off.", true); return; }
-  var len = parseInt($("m-len").value, 10);
-  if (!(len >= 5 && len <= 720)) { setStatus("m-status", "Length must be between 5 and 720 minutes (12 hours).", true); return; }
-  var ns = new Date($("m-start").value).getTime(), wp = isNew ? windowProblem(null, null, ns, ns + len * MIN) : windowProblem(startOf(editing), endOf(editing), ns, ns + len * MIN);
-  if (wp) { setStatus("m-status", wp + " Change the event times on the run sheet first if the night is longer.", true); return; }
-  var v = editorValues(), key, staged;
-  // Making an activity the 50/50 claims the 50/50 slot in the same save (LOGIC-RULES TYPE-1).
-  if (isNew) {
-    var f = formActivity(); f.schedLen = null;
-    key = editingKey || "new" + Date.now().toString(36);
-    staged = { kind: "new", values: v, act: f, doc: toDoc(f), becomesDraw: v.type === "draw", title: v.title };
-  } else {
-    var fields = {};
-    Object.keys(EDITOR_FIELDS).forEach(function (k) { if (/^menu/.test(k) && !SPECIAL[v.type]) return; if (v[k] !== editorBase[k]) fields[EDITOR_FIELDS[k]] = k === "title" ? v[k].slice(0, 60) : k === "tag" ? v[k].slice(0, 80) : v[k]; });
-    // A new start or length is a new schedule, so any "moved on the night" note goes.
-    if (v.start !== editorBase.start) fields.start = Timestamp.fromMillis(v.start);
-    if (v.len !== editorBase.len) fields.length = v.len;
-    if (fields.start || fields.length) { fields.schedLength = deleteField(); fields.schedStart = deleteField(); }
-    // Turning an activity into a Draws gives it a numbered prize list if it has none.
-    if (fields.type === "tickets" && !(byId(editing.id) || editing).slots.length) fields.slots = newSlots(10);
-    key = editing.id;
-    staged = Object.keys(fields).length ? { kind: "edit", id: editing.id, values: v, act: formActivity(), fields: fields, becomesDraw: v.type === "draw" && editorBase.type !== "draw", title: v.title } : null;
-  }
-  if (staged) actStage[key] = staged; else delete actStage[key];
-  // Changed menu settings keep the editor open, so the menu preview can be seen updating (LOGIC-RULES MENU-4).
-  if (SPECIAL[v.type] && (v.menuShow !== editorShown.menuShow || v.menuText !== editorShown.menuText)) {
-    editingKey = isNew ? key : null; if (!isNew) editing = byId(key) || editing;
-    $("m-delete").hidden = false; delArmed = false; $("m-delete").textContent = "Delete";
-    editorShown = editorValues();
-    renderActList(); markPageBars(); editorArea.mark();
-    setStatus("m-status", staged ? "Applied. Press Save all at the bottom to save." : "No changes left to save.");
-    $("m-status").classList.add("unsaved");
-    return;
-  }
-  closeEditor();
-  ok("m-done", staged ? "Applied “" + v.title + "”. Press Save all at the bottom to save." : "No changes left for “" + v.title + "”.");
-  glow($("m-done"));
-});
-// Delete is deliberate (rule 6): two taps, then it waits for Save all like any other change.
-$("m-delete").addEventListener("click", function () {
-  if (!editing && !editingKey) return;
-  if (!delArmed) { delArmed = true; $("m-delete").textContent = "Tap again to delete"; return; }
-  if (editingKey) { var nm = actStage[editingKey].title; delete actStage[editingKey]; closeEditor(); ok("m-done", "Removed “" + nm + "” (it was never saved)."); return; }
-  var name = editing.title;
-  actStage[editing.id] = { kind: "delete", id: editing.id, title: name };
-  closeEditor();
-  ok("m-done", "“" + name + "” will be deleted when you press Save all. Undo on its row keeps it.");
-});
+// Closing every editor (logging out, clearing the list).
+function closeEditors() { eds = {}; newKeys = newKeys.filter(function (k) { return actStage[k]; }); renderActList(); }
 
 // Two-tap confirm for the big buttons: the first tap arms it, the second does it.
 var armed = {};
@@ -1105,7 +1196,9 @@ function sampleNight(now) {
   ].map(function (a) { a.start = base + a.at * MIN; return a; });
 }
 function adminHasChanges() { return PAGES[0].areas().some(function (o) { return o.dirty() || pendingOf(o); }); }
-$("m-sample").addEventListener("click", function () {
+// The button is only in previews (Demo mode panel); clicks are caught here so the button can be added later.
+document.addEventListener("click", function (ev) { if (ev.target.closest && ev.target.closest("#m-sample")) loadSample(); });
+function loadSample() {
   if (adminHasChanges()) { setStatus("m-done", "Save all or Cancel your changes at the bottom first.", true); return; }
   var hasDraw = !!draw();
   if (acts.length && !confirmTap("m-sample", "Load sample night", "Adds 12 more. Tap again")) return;
@@ -1124,13 +1217,13 @@ $("m-sample").addEventListener("click", function () {
   else batch.set(sref, Object.assign({ mark: settings.mark, eyebrow: settings.eyebrow, brand: settings.brand, tagline: settings.tagline, bulbs: settings.bulbs, nav: cleanNav(settings.nav), venues: cleanVenues(settings.venues) }, ef));
   ok("m-done", "Loading the sample night…");
   batch.commit().then(function () { ok("m-done", "Sample night loaded, with event times to match. It's timed around now so something is live."); }, function (err) { bad("m-done", "Could not load the sample (" + errText(err) + ")."); });
-});
+}
 $("m-clear").addEventListener("click", function () {
   if (adminHasChanges()) { setStatus("m-done", "Save all or Cancel your changes at the bottom first.", true); return; }
   if (!confirmTap("m-clear", "Clear all", "Deletes all " + acts.length + ". Tap again")) return;
   var batch = writeBatch(db);
   acts.forEach(function (a) { batch.delete(doc(db, "activities", a.id)); });
-  batch.commit().then(function () { closeEditor(); ok("m-done", "All activities cleared."); }, function (err) { bad("m-done", "Could not clear (" + errText(err) + ")."); });
+  batch.commit().then(function () { closeEditors(); ok("m-done", "All activities cleared."); }, function (err) { bad("m-done", "Could not clear (" + errText(err) + ")."); });
 });
 
 // ---------- Game management ----------
@@ -2133,7 +2226,7 @@ function route(scroll) {
   var changedView = next !== view;
   view = next;
   if (a) renderDetail(a);
-  if (showAdmin && isAdmin) { if (changedView) renderAdmin(); else { fillTitleInputs(); renderFilterRows(); renderVenueRows(); if (!editing || byId(editing.id)) renderActList(); else closeEditor(); } }
+  if (showAdmin && isAdmin) { if (changedView) renderAdmin(); else { fillTitleInputs(); renderFilterRows(); renderVenueRows(); renderActList(); } }
   if (rs) renderRunSheet(changedView);
   if (gm) { renderGM(gm); if (changedView) ["gm-time-status", "gm-win-status", "gm-pot-status", "gm-draws-status"].forEach(function (id) { ok(id, ""); }); }
   markPageBars();
@@ -2249,7 +2342,7 @@ if (!configured) {
     }, function (err) { bad("login-status", loginError(err)); }).then(function () { $("login-btn").disabled = false; });
   });
   // Logging out with unsaved changes asks first, like leaving the page (DATA-RULES rule 4).
-  var doLogout = function () { closeEditor(); signOut(auth); };
+  var doLogout = function () { closeEditors(); signOut(auth); };
   ["logout", "denied-logout", "rs-logout"].forEach(function (id) { $(id).addEventListener("click", function () { if (dirtyAreas().length) askLeave(doLogout); else doLogout(); }); });
   connect();
   document.addEventListener("visibilitychange", function () { if (document.hidden) disconnect(); else connect(); });

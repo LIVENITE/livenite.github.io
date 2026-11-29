@@ -37,3 +37,23 @@ export async function saveAll(p) {
   await p.locator(".page-bar:visible button, #rs-savebar:visible button", { hasText: /^Save all$/ }).first().click();
   await p.waitForTimeout(300);
 }
+
+// Admin Activities is an accordion (LOGIC-RULES ADMIN-3). actRow finds an activity's row by the name on its heading;
+// openAct opens it if it's folded. Inside a row, fld finds a field ("m-title", "m-start"…) and ctl a heading button
+// ("apply", "undo", "delete"); the heading's message is row.locator(".acc-status").
+export const actRow = (p, title) => p.locator("#m-list .acc-row").filter({ has: p.locator(".acc-head .n b", { hasText: title }) }).first();
+// openAct returns the row by its key, so it still finds it after its name changes.
+export async function openAct(p, title) {
+  const found = actRow(p, title), key = await found.getAttribute("data-key");
+  const row = p.locator(`#m-list .acc-row[data-key="${key}"]`);
+  if (!(await row.evaluate((r) => r.classList.contains("open")))) { await row.locator(".acc-head .n b").click(); await p.waitForTimeout(80); }
+  return row;
+}
+export const fld = (row, id) => row.locator(`[id^="${id}--"]`);
+export const ctl = (row, k) => row.locator(`.acc-ctl [data-k="${k}"]`);
+
+// The sample night is in Demo mode (previews only). Tests on the practice database add its button to the page first.
+export async function loadSample(p) { // "Load sample night" is preview-only, so tests add its button to the live page
+  await p.evaluate(() => { if (!document.getElementById("m-sample")) { const b = document.createElement("button"); b.type = "button"; b.id = "m-sample"; b.textContent = "Load sample night"; document.getElementById("acts-box").append(b); } });
+  await p.click("#m-sample");
+}

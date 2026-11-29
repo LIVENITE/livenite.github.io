@@ -180,6 +180,19 @@
     </div>
     <div class="field"><label for="a-tagline">Tagline (leave empty to count tonight's activities)</label><input id="a-tagline" maxlength="80"></div>
     <label class="check"><input type="checkbox" id="a-bulbs"> Show the marquee light bulbs</label>
+    <div class="tp-wrap">
+      <span class="lbl">Preview (updates when you press Apply)</span>
+      <div class="title-prev" id="t-prev">
+        <div class="tp-bar"><span class="mark" data-p="mark"></span><span class="tp-dots" aria-hidden="true">Tonight · 50/50 · …</span></div>
+        <div class="tp-stage"><div class="marquee">
+          <div class="bulbs top" aria-hidden="true"></div>
+          <p class="eyebrow" data-p="eyebrow"></p>
+          <p class="brand" data-p="brand"></p>
+          <p class="tagline" data-p="tagline"></p>
+          <div class="bulbs bottom" aria-hidden="true"></div>
+        </div></div>
+      </div>
+    </div>
     <div class="form-actions area-actions"><button type="button" class="btn" id="t-save">Apply</button><button type="button" class="btn ghost" id="t-cancel">Undo</button><span class="status" id="t-status" role="status"></span></div>
   </section>
 
@@ -203,12 +216,14 @@
       <h3 id="acts-title">Activities</h3>
       <div class="section-actions"><button type="button" class="btn" id="m-add">Add activity</button><button type="button" class="danger" id="m-clear" style="margin:0" hidden>Clear all</button></div>
     </div>
-    <p class="preview-note" style="padding:0">Each mini card shows the activity's look and graphic. <b>Suggested</b> picks an icon from the name (bingo → bingo ball, karaoke → microphone), otherwise from the type. <b>Auto pattern</b> cycles the patterns down the line-up.</p>
+    <p class="preview-note" style="padding:0">Tap an activity to open it. Several can be open at once.</p>
     <div class="status" id="m-done" role="status"></div>
+    <ul class="act-rows acc-list" id="m-list"></ul>
 
-    <div class="editor" id="m-editor" hidden>
-      <form class="editor-form" id="m-form" autocomplete="off">
-        <h4 id="m-form-title">Edit activity</h4>
+    <!-- The activity editor. Each open activity gets its own copy, with its ids made unique ("m-title--<row>"). -->
+    <template id="m-tmpl">
+      <div class="editor acc-editor">
+      <form class="editor-form" autocomplete="off">
         <div class="field wide"><label for="m-title">Activity name</label><input id="m-title" maxlength="60" required></div>
         <div class="field wide"><label for="m-tag">Tagline</label><input id="m-tag" maxlength="80" placeholder="e.g. Three notes. Four teams. One buzzer."></div>
         <div class="field"><label for="m-type">Type</label><select id="m-type"></select></div>
@@ -226,23 +241,14 @@
           <span class="lbl">Menu preview (updates when you press Apply)</span>
           <div class="menu-prev" id="m-menuprev"></div>
         </div>
-        <div class="form-actions">
-          <button type="submit" class="btn" id="m-apply">Apply</button>
-          <button type="button" class="btn ghost" id="m-cancel">Cancel</button>
-          <span class="status" id="m-status" role="status"></span>
-          <button type="button" class="danger" id="m-delete">Delete</button>
-        </div>
+        <button type="submit" hidden tabindex="-1"></button>
       </form>
       <div class="editor-preview">
         <span class="lbl">Live preview</span>
-        <div id="m-preview"></div>
+        <div class="m-preview"></div>
       </div>
-    </div>
-
-    <ul class="act-rows" id="m-list"></ul>
-    <div class="mgr-tools" style="display:flex;gap:10px;flex-wrap:wrap">
-      <button type="button" class="btn ghost" id="m-sample">Load sample night</button>
-    </div>
+      </div>
+    </template>
   </section>
   <div class="save-bar page-bar" id="admin-savebar" role="region" aria-label="Save all changes on this screen"></div>
   </div>
