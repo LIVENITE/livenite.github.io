@@ -217,7 +217,8 @@ Dates before November 2 are approximate: those decisions were made in conversati
 - The Admin "Navigation bar" panel didn't do anything useful, so it's gone. The menu is always Tonight, then the 50/50, then each Draws.
 - Each Draws and the 50/50 has "Show Navigation Button in the Menu" in its editor. When ticked, a menu button text of 5 to 14 characters is required (not optional), so the menu always fits. Three or more Draws fold into "Draws ▾", which lists the menu button texts (no times, to keep it simple).
 - The logo text moved into the Title section.
-- In the Admin editor, the menu line updates when Apply is pressed, not while typing; guests see changes after Save all.
+- In the Admin editor, the menu settings and the menu preview sit under Graphic. The preview updates when Apply is pressed, not while typing; guests see changes after Save all. Because Apply normally closes the editor, Apply keeps it open when the menu settings changed (chosen Nov 29, over a preview line in the Activities panel).
+- Kept, though not in the mock-up (chosen Nov 29): the Home page filters panel folds like the other Admin panels; the filter row hides when only "All" would show; the filter label boxes are narrower.
 - Home page filters (option A, by type): All, Live now, Game Results (Draws, the 50/50 and games with winners), Games, Music, Social, Challenges, Draws. "Music & social" was rejected as one filter. No "Coming up" filter. Empty filters hide. Fixed order; admins can hide or rename each one in a new "Home page filters" panel, with Apply and Save all.
 - Settled from the "Menu and filters" mock-up and its comments.
 

@@ -159,7 +159,7 @@ const pressed = async (sel) => { await p.locator(sel).first().scrollIntoViewIfNe
 ck(await pressed("#mark") && await pressed(".topbar .admin-link") && await pressed("footer a"), "header title, header Admin button and footer links press in");
 await p.locator(".act-row", { hasText: "Penny Raffle" }).locator("button", { hasText: "Edit" }).click(); await p.waitForTimeout(300);
 await p.fill("#m-menutext", "Pennies"); await p.click("#m-apply"); await p.waitForTimeout(60);
-ck(await has(p, "#m-menuprev", "glow"), "Admin: the menu line glows when Apply changes it");
+ck(await has(p, "#m-menuprev", "glow"), "Admin: the editor's menu preview glows when Apply changes it");
 await p.locator("#admin-savebar button", { hasText: "Cancel" }).click(); await p.waitForTimeout(300);
 await p.click("#a-add-venue"); await p.waitForTimeout(60);
 ck(await p.evaluate(() => document.querySelector("#a-venues").lastElementChild.classList.contains("glow")), "Admin venues: a new venue row glows");

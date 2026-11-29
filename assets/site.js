@@ -753,6 +753,8 @@ PAGES.push({
     });
     return batch.commit().then(function () {
       [titleArea, filterArea, venueArea].forEach(function (o) { if (o.dirty()) { o.discard(); o.appliedValue = null; o.redraw(); ok(o.statusId, "Saved. Every screen shows it now."); markArea(o); } });
+      // An editor left open after a menu Apply now matches what's saved; a new activity's editor closes, as it's saved under a new id.
+      if (editorShown) { if (editingKey) closeEditor(); else { editorBase = editorValues(); editorShown = editorBase; } }
       actStage = {}; renderActList(); ok("m-done", "");
       return "Saved " + n + " change" + (n > 1 ? "s" : "") + ". Every screen shows it now.";
     }, function (err) {
@@ -852,8 +854,8 @@ function markMenuFields() {
   $("m-menucount").classList.toggle("short", n < MENU_MIN);
   $("m-menutext").classList.toggle("bad-in", special && on && n < MENU_MIN);
 }
-// The menu line in Activities: the menu as it will be with everything applied. It changes when Apply is pressed,
-// not while typing, and glows when it does (MOTION-RULES rule 4).
+// The menu preview in the 50/50 and Draws editor: the menu as it will be with everything applied. It changes when
+// Apply is pressed, not while typing, and glows when it does (MOTION-RULES rule 4).
 var menuLineWas = null;
 function renderMenuLine() {
   var m = menuModel(effActs()), box = $("m-menuprev");
@@ -970,7 +972,7 @@ function openEditor(a, key) {
   var drawOpt = $("m-type").querySelector('option[value="draw"]');
   drawOpt.disabled = !!taken;
   drawOpt.textContent = taken ? "50/50 (already: " + taken.title + ")" : "50/50 (special, only one)";
-  $("m-type").querySelector('option[value="tickets"]').textContent = "Draws (special, can have a menu button)";
+  $("m-type").querySelector('option[value="tickets"]').textContent = "Draws (special, gets its own menu link)";
   $("m-type").value = a ? a.type : "game";
   fillVenueOptions(a ? a.venue : VENUES.stage ? "stage" : "");
   $("m-start").value = toLocalInput(a ? startOf(a) : Math.ceil(Date.now() / (15 * MIN)) * 15 * MIN);
@@ -1046,6 +1048,16 @@ $("m-form").addEventListener("submit", function (e) {
     staged = Object.keys(fields).length ? { kind: "edit", id: editing.id, values: v, act: formActivity(), fields: fields, becomesDraw: v.type === "draw" && editorBase.type !== "draw", title: v.title } : null;
   }
   if (staged) actStage[key] = staged; else delete actStage[key];
+  // Changed menu settings keep the editor open, so the menu preview can be seen updating (LOGIC-RULES MENU-4).
+  if (SPECIAL[v.type] && (v.menuShow !== editorShown.menuShow || v.menuText !== editorShown.menuText)) {
+    editingKey = isNew ? key : null; if (!isNew) editing = byId(key) || editing;
+    $("m-delete").hidden = false; delArmed = false; $("m-delete").textContent = "Delete";
+    editorShown = editorValues();
+    renderActList(); markPageBars(); editorArea.mark();
+    setStatus("m-status", staged ? "Applied. Press Save all at the bottom to save." : "No changes left to save.");
+    $("m-status").classList.add("unsaved");
+    return;
+  }
   closeEditor();
   ok("m-done", staged ? "Applied “" + v.title + "”. Press Save all at the bottom to save." : "No changes left for “" + v.title + "”.");
   glow($("m-done"));

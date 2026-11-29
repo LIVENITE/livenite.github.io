@@ -139,7 +139,7 @@ Start is inclusive and end is exclusive.
 
 **MENU-3. Three or more Draws fold.** With one or two Draws in the menu, each gets its own button. With three or more, they fold into "Draws ▾", which lists each one's menu button text (no times). The 50/50 never folds.
 
-**MENU-4. The menu line in Admin.** Activities shows "Menu: …", with "Draws ▾ opens: …" on a second line when folded. It shows the menu with every applied change, changes when Apply is pressed (not while typing), and glows when it does (MOT-3). Guests' menu changes only after Save all.
+**MENU-4. Menu preview in the editor.** The 50/50 and Draws editor has the menu settings under Graphic, ending with a "Menu preview": "Menu: …", with "Draws ▾ opens: …" on a second line when folded. It shows the menu with every applied change, changes when Apply is pressed (not while typing), and glows when it does (MOT-3). When the menu settings changed, Apply keeps the editor open (marked "Applied. Press Save all at the bottom to save.") so the preview can be seen updating; any other Apply closes the editor as usual. After Save all, an editor left open matches what's saved (a new activity's editor closes). Guests' menu changes only after Save all.
 
 *Code:* `menuModel()`, `menuLabel()`, `renderChrome()`, `markMenuFields()`, `renderMenuLine()`. *Check:* `preview-menu-filters`, `database-rules`.
 
@@ -587,3 +587,4 @@ How screens respond to taps, following MOTION-RULES.md. Rule numbers in brackets
 - **2026-11-17:** New ADMIN-2: Settings | Run sheet tabs replace "Open the run sheet" and "Back to Admin".
 - **2026-11-17:** ADMIN-2: "Logged in as … Log out" sits above the tabs on both Admin pages; logging out with unsaved changes asks first.
 - **2026-11-28:** New MENU and FILT sections, from the "Menu and filters" mock-up. The menu builds itself (Tonight, 50/50, Draws) from each activity's "Show Navigation Button in the Menu" and required 5–14 character menu text; three or more Draws fold into "Draws ▾". The Navigation bar panel is gone; logo text moved to the Title section (LINEUP-4, new LINEUP-5). New home page filters with an Admin "Home page filters" box (ADMIN-1, SAVE-1, SAVE-2 updated). Database rules allow `menuShow`, `menuText` and `filters` (ACC-3).
+- **2026-11-29:** MENU-2, MENU-4: back in line with the mock-up. The menu settings and the menu preview sit in the editor under Graphic; Apply keeps the editor open when the menu settings changed. The separate menu line in Activities is gone. The Draws type keeps its name "Draws (special, gets its own menu link)".

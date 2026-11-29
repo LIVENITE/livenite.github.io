@@ -21,14 +21,20 @@ ck(await p.isVisible("#m-menu") && (await p.inputValue("#m-menutext")) === "Penn
 const line0 = await txt("#m-menuprev");
 await p.fill("#m-menutext", "Pen");
 ck((await txt("#m-menucount")).startsWith("3 / 14") && await p.locator("#m-menucount.short").count() === 1, "the count shows 3 / 14 in red");
-ck((await txt("#m-menuprev")) === line0, "the menu line doesn't change while typing");
+ck((await txt("#m-menuprev")) === line0, "the menu preview doesn't change while typing");
 await p.click("#m-apply");
 ck((await txt("#m-status")).includes("needs 5 to 14 characters (it has 3)") && await p.isVisible("#m-editor"), "Apply refuses menu text under 5 characters");
 await p.fill("#m-menutext", "Pennies"); await p.click("#m-apply"); await p.waitForTimeout(300);
-ck((await txt("#m-menuprev")).includes("Tonight · 50/50 · Pennies · Door Prize"), "Apply updates the menu line: " + await txt("#m-menuprev"));
+ck((await txt("#m-menuprev")).includes("Tonight · 50/50 · Pennies · Door Prize"), "Apply updates the menu preview: " + await txt("#m-menuprev"));
+ck(await p.isVisible("#m-editor") && (await txt("#m-status")).startsWith("Applied") && (await p.locator(".act-row", { hasText: "Penny Raffle" }).innerText()).includes("Unsaved change"), "a menu change keeps the editor open after Apply, marked Unsaved change");
+ck(await p.evaluate(() => { const g = [...document.querySelectorAll("#m-form > *")]; return g.indexOf(document.getElementById("m-menu")) > g.indexOf(document.getElementById("m-graphic").closest(".field")); }), "menu settings sit under Graphic");
 ck((await nav()).includes("Penny Raffle"), "guests' menu only changes after Save all");
 await saveAll(p);
 ck((await nav()) === "Tonight | 50/50 | Pennies | Door Prize", "Save all updates the menu: " + await nav());
+ck(await p.isVisible("#m-editor") && !(await p.locator(".act-row", { hasText: "Penny Raffle" }).innerText()).includes("Unsaved"), "after Save all the open editor matches what's saved");
+await p.fill("#m-host", "Sam and Jo"); await p.click("#m-apply"); await p.waitForTimeout(300);
+ck(!(await p.isVisible("#m-editor")), "a change without menu settings still closes the editor on Apply");
+await p.locator("#admin-savebar button", { hasText: "Cancel" }).click(); await p.waitForTimeout(200);
 // Unticking hides the button and the text box; Apply then accepts any text.
 await edit("50/50");
 await p.uncheck("#m-menushow");
@@ -40,7 +46,7 @@ await p.click("#m-add"); await p.fill("#m-title", "Grand Prize Draw"); await p.s
 await p.click("#m-apply");
 ck((await txt("#m-status")).includes("(it has 0)"), "a new Draws needs its menu text before Apply");
 await p.fill("#m-menutext", "Grand Prize"); await p.click("#m-apply"); await p.waitForTimeout(300);
-ck((await txt("#m-menuprev")).includes("Draws ▾ opens: Pennies · Door Prize · Grand Prize"), "the menu line shows the fold and its list");
+ck((await txt("#m-menuprev")).includes("Draws ▾ opens: Pennies · Door Prize · Grand Prize"), "the menu preview shows the fold and its list");
 await saveAll(p);
 ck((await nav()).replace(/ \| ▾/, " ▾") === "Tonight | Draws ▾", "three Draws fold into Draws ▾: " + await nav());
 await p.click("#draws-btn"); await p.waitForTimeout(100);
