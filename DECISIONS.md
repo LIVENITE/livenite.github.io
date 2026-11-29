@@ -221,5 +221,11 @@ Dates before November 2 are approximate: those decisions were made in conversati
 - Home page filters (option A, by type): All, Live now, Game Results (Draws, the 50/50 and games with winners), Games, Music, Social, Challenges, Draws. "Music & social" was rejected as one filter. No "Coming up" filter. Empty filters hide. Fixed order; admins can hide or rename each one in a new "Home page filters" panel, with Apply and Save all.
 - Settled from the "Menu and filters" mock-up and its comments.
 
+**Build mock-ups as approved; never resolve a conflict silently** (Nov 29, 2026)
+- When building from a mock-up the user approved, match it exactly: placement, wording, behaviour and look.
+- If any part can't be built as shown (it clashes with how the real site works, an existing rule, or another decision), stop before building that part. Explain the conflict in plain language, give the options with trade-offs and a recommendation, and wait for the user's choice. Don't pick an alternative and mention it afterwards.
+- After building, list every difference from the mock-up, however small, so nothing comes as a surprise. Send this "differences from the mock-up" list even when it's empty.
+- Why: the menu and filters build (Nov 28) moved the menu preview out of the editor without asking, because Apply closes the editor in the real Admin. It also made five smaller changes the mock-up didn't show.
+
 **Nothing goes live without asking first** (ongoing)
 - Changes are made and tested in the design preview first. Publishing to the live site, or changing the live database rules, happens only after an explicit go-ahead.
