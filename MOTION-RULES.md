@@ -80,7 +80,7 @@ When a tap moves something to a new place (a list re-sorts, an item moves to a n
 - Exception: if the tap came from a repeat-tap button (rule 5), it jumps instantly and gets the highlight.
 - If the thing being edited would move off screen, the page scrolls to keep it in view.
 - **Only what the tap changed may move.** Everything else on the screen stays perfectly still: no flicker, no resizing, no redrawing. If a tap changes one panel, the panels around it don't react.
-- **The page doesn't reshape itself around you.** Sections don't open, close or fold on their own as a side effect of a tap, so the page doesn't suddenly get shorter or jump.
+- **The page doesn't reshape itself around you** (see rule 9, You keep your place). Sections don't open, close or fold on their own as a side effect of a tap.
 - **A page scroll is never movement.** Animations measure where things sit within the page, not on the screen, so scrolling never makes things slide.
 
 ## 7. Panels and editors slide in and out
@@ -94,11 +94,29 @@ When a panel, editor, drawer or pop-up opens or closes, it slides in from its ed
 - Any movement (slide, expand, press-in, shake) lasts **¼ second or less**.
 - The only longer effect is the 1-second highlight (rule 4), which doesn't move anything.
 
-## 9. Changing screens is instant
+## 9. You keep your place
 
-Going to a different screen or page happens instantly, and the new screen starts at the top.
+Tapping something never loses your place on the page, and going back returns you to where you were.
 
-- **Exception: coming back to the home page** from an activity page returns to the card you opened, at the same place on screen (LOGIC-RULES LINEUP-6). It still happens instantly, with no scrolling animation.
+**On the same screen**
+- After any tap, the thing you tapped stays at the same place on screen. The page doesn't scroll by itself, before, during or after the change.
+- If the tap changes the page's length (a filter shows fewer cards, a panel opens or folds), the page keeps the tapped thing in place. Space is reserved where needed so the page never gets too short to stay put.
+- If a tap redraws the thing you tapped, the focus moves to its replacement without scrolling. (When a focused item disappears, browsers scroll the page, and inside a framed page they scroll all the way to the top.)
+- Messages that appear (status, errors) take space already reserved for them, so they never push the rest of the page down.
+
+**Changing screens**
+- Going to a new screen happens instantly and starts at the top.
+- **Going back** (the Back button, a "← Back…" link, or the menu link to the screen you came from) returns you to the item you tapped to leave, at the same place on screen, even if the screen has changed since. If that item is gone, you return to the same scroll position.
+- Your place is remembered for the visit; a reload starts at the top.
+
+**Exceptions** (each one approved and listed here; anything not listed must follow this rule)
+- Add activity scrolls to the new row it opens.
+- On the run sheet, if a moved item would end up off screen, the page follows it (rule 6).
+- Opening a page with a section link (such as `#programme`) scrolls to that section.
+
+**Mock-ups follow this rule too.** Once a mock-up is approved, anything in it that can't follow this rule, or any other rule, is brought to the project owner to decide: change the design, or add a listed exception. It is never resolved silently.
+
+*Why:* losing your place after a tap, or landing back at the top, is disorienting and makes people tap again or scroll to find their spot.
 
 ## 10. Reduce motion is respected
 
@@ -150,6 +168,8 @@ Every screen people tap or click must pass all of these:
 12. Trigger each error. It shakes (or flashes red with reduce motion), and on an Android phone it vibrates.
 13. Have a change arrive from elsewhere while someone is mid-edit. It doesn't move or redraw what they're working on.
 14. If the project has a behaviour reference document, it's updated in the same change.
+15. **Stay-put check:** scroll partway down, then tap every button, filter, heading and tick box, on laptop and phone, on its own page and inside a frame. The tapped item doesn't move more than 2 pixels, the page doesn't scroll by itself, and the focus isn't lost. (Automated: `preview-stay-put`.)
+16. **Come-back check:** from each screen, open each link to another screen, then go back by every way back. You land where you were, with the item you tapped in the same place.
 
 Where possible, these checks are automated tests kept with the project, so anyone can rerun them.
 
@@ -182,7 +202,7 @@ Fill this in for each project. AI assistants: ask about anything left blank befo
 - *Nov 13, 2026:* first version, from questions answered and the "Motion options" mock-up.
 - *Nov 14, 2026:* rule 4: a changed value glows on its text, not its whole row; a dropdown you just changed doesn't glow.
 - *Nov 16, 2026:* rule 5: no animation may block a tap; slides move the real items instead of using page-picture effects (which ignored taps, so Save all straight after Apply was lost).
-- *Nov 30, 2026:* rule 9 exception: coming back to the home page from an activity returns to the card you opened.
+- *Nov 30, 2026:* rule 9 rewritten as "You keep your place": taps never move the page, going back returns you to where you were, approved exceptions are listed, and mock-ups follow it too. Checklist items 15 and 16 added. (Earlier the same day: a first exception for coming back to the home page.)
 - *Nov 29, 2026:* rule 3 exception for open accordion headings (white, no stripe, no mini card). Accordion headings press in and get the strong hover; editors slide in and out as rows open and fold; the "Stay / Lose your changes" bar slides away; after Save all, rows slide into order and the saved ones glow. Dropdowns keep a solid hover colour, so their open lists stay readable.
 - *Nov 28, 2026:* home page filters press in, the chosen one turns white, and cards a filter brings in slide in. The menu preview in the 50/50 and Draws editor glows when Apply changes it.
 - *Nov 16, 2026:* rule 6: the page doesn't reshape itself around you, and a page scroll is never movement; checklist item 8: repeat at the bottom of the page. Learnt when Apply folded a section, the page scrolled, every block slid and the footer covered Save all.

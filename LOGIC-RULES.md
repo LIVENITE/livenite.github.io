@@ -124,7 +124,7 @@ Start is inclusive and end is exclusive.
 
 *Code:* `renderChrome()`, `highlight()`.
 
-**LINEUP-6. Coming back to the home page.** After opening an activity from the home page, coming straight back ("← Back to tonight", the Back button, or "Tonight" in the menu) returns to the card that was opened, at the same place on screen, even if the line-up has reordered since. If that card is gone, it returns to the old scroll position. Every other way into the home page starts at the top, and every other page opens at the top (MOTION-RULES rule 9). It lasts for the visit: a reload starts at the top.
+**LINEUP-6. Coming back to the home page.** After opening an activity from the home page, coming straight back ("← Back to tonight", the Back button, or "Tonight" in the menu) returns to the card that was opened, at the same place on screen, even if the line-up has reordered since. If that card is gone, it returns to the old scroll position. Every other way into the home page starts at the top (MOTION-RULES rule 9, You keep your place). It lasts for the visit: a reload starts at the top.
 
 *Code:* `homeSpot`, `pageTop()`, `route()`. *Check:* `preview-home-return`.
 
