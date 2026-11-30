@@ -19,7 +19,7 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
     ck(y0 > 0 && Math.abs(top1 - top0) <= 2, w + "back with " + how + ": the card is where it was (" + top0 + " → " + top1 + ")");
   }
   // Going home any other way (from Admin) starts at the top.
-  await p.evaluate(() => scrollTo(0, 600)); await p.goto(PREVIEW + "#admin"); await p.waitForTimeout(300);
+  await p.goto(PREVIEW + "#admin"); await p.reload(); await p.waitForTimeout(500); // a fresh visit that starts on Admin
   await p.locator('#nav a[data-nav="home"]').click(); await p.waitForTimeout(300);
   ck((await p.evaluate(() => scrollY)) === 0, w + "coming home from Admin starts at the top");
   await p.close();

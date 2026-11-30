@@ -2212,11 +2212,60 @@ function animatePot(from, to) {
 
 // ---------- Routing ----------
 var view = "";
-// Coming back to the home page from an activity returns to the card that was opened, at the same place on screen
-// (LOGIC-RULES LINEUP-6, MOTION-RULES rule 9 exception). If that card is gone, the old scroll position is used.
-var homeSpot = null;
+// ---------- You keep your place (MOTION-RULES rule 9, LOGIC-RULES NAV) ----------
 // Where an element sits on the page, ignoring transforms (a tapped card is mid-way through pressing in).
 function pageTop(n) { var t = 0; while (n) { t += n.offsetTop; n = n.offsetParent; } return t; }
+function shown(n) { return !!n && n.isConnected && n.getBoundingClientRect().height > 0; }
+// A way to find a tapped thing again, or its replacement after a redraw.
+function sigOf(n) {
+  var row = n.closest("[data-key]"), pre = row ? '[data-key="' + CSS.escape(row.getAttribute("data-key")) + '"] ' : "";
+  if (n.id) return "#" + CSS.escape(n.id);
+  if (n.getAttribute("href")) return pre + 'a[href="' + CSS.escape(n.getAttribute("href")) + '"]';
+  var k = ["data-filter", "data-k", "data-adjust", "data-nav"].filter(function (x) { return n.hasAttribute(x); })[0];
+  if (k) return pre + "[" + k + '="' + CSS.escape(n.getAttribute(k)) + '"]';
+  if (row && n.classList.contains("acc-head")) return pre + ".acc-head";
+  return null;
+}
+function findShown(sig) { if (!sig) return null; var l = document.querySelectorAll(sig); for (var i = 0; i < l.length; i++) if (shown(l[i])) return l[i]; return null; }
+function screenKey() { var h = location.hash; return h && h !== "#" ? h : "#"; }
+// Things that follow their own rules, or sit in pinned bars that don't scroll with the page.
+var OWN_PLACE = "[data-moves], .topbar, .page-bar, .save-bar, .leave-bar, .fp-link, #rs-tl, #rs-list, #rs-away, .sheet";
+// Same screen: after any tap, whatever was tapped stays at the same place on screen, the page is never allowed to get
+// shorter than where you are, and if the focus fell back to the page it returns to the tapped thing (or, if that turned
+// itself off, its box).
+var lastTap = null;
+document.addEventListener("click", function (e) {
+  var n = e.target.closest && e.target.closest('a, button, [role="button"], input, select, summary, label, .chip');
+  if (!n) return;
+  var tap = lastTap = { el: n, sig: sigOf(n), top: pageTop(n) - scrollY, y: scrollY, key: screenKey() };
+  if (n.closest(OWN_PLACE)) return;
+  var b = document.body, need = scrollY + innerHeight;
+  if (parseFloat(b.style.minHeight || 0) < need) b.style.minHeight = need + "px";
+  var fix = function (second) {
+    if (screenKey() !== tap.key || lastTap !== tap) return;
+    if (second && Math.abs(scrollY - tap.after) > 1) return; // the person has scrolled since: leave it
+    var t = shown(tap.el) ? tap.el : findShown(tap.sig);
+    if (t) {
+      var d = pageTop(t) - scrollY - tap.top;
+      if (Math.abs(d) >= 1) {
+        var want = scrollY + d + innerHeight;
+        if (document.documentElement.scrollHeight < want) b.style.minHeight = want + "px";
+        window.scrollBy(0, d);
+      }
+      var ae = document.activeElement;
+      if (!ae || ae === b) {
+        var to = t.disabled ? t.closest("section, .panel, form, li") : t;
+        if (to) { if (to !== t && !to.hasAttribute("tabindex")) to.tabIndex = -1; to.focus({ preventScroll: true }); }
+      }
+    }
+    tap.after = scrollY;
+  };
+  // After the tap's own work (next frame), and again once ¼-second slides and folds have finished.
+  requestAnimationFrame(function () { fix(false); setTimeout(function () { fix(true); }, 320); });
+}, true);
+// Changing screens: going back (Back button, "← Back…" link, or the menu link to the screen you came from) returns to
+// the thing you tapped to leave, at the same place on screen; anything else starts at the top.
+var trail = [];
 function route(scroll) {
   var h = (location.hash || "").slice(1);
   var a = h.indexOf("a-") === 0 ? byId(h.slice(2)) : null;
@@ -2226,11 +2275,18 @@ function route(scroll) {
   // Admin pages need a login; the game screen shows the login until then.
   var showAdmin = wantsAdmin && !gm && !rs;
   var next = a ? "detail:" + a.id : gm ? "gm:" + gm.id : rs ? "runsheet" : showAdmin ? "admin" : "home";
-  if (view === "home" && a) {
-    var opened = document.querySelector('#cards a[href="#a-' + CSS.escape(a.id) + '"]');
-    homeSpot = { id: a.id, top: opened ? pageTop(opened) - scrollY : null, y: scrollY };
+  var key = screenKey(), back = null;
+  if (scroll) {
+    var cur = trail[trail.length - 1];
+    if (!cur) trail.push({ key: key });
+    else if (cur.key !== key) {
+      // The place on the screen being left: what was tapped to leave it, and where it sat.
+      cur.place = { y: scrollY, sig: lastTap && lastTap.key === cur.key ? lastTap.sig : null, top: lastTap && lastTap.key === cur.key ? lastTap.top : null };
+      if (trail.length > 1 && trail[trail.length - 2].key === key) { trail.pop(); back = trail[trail.length - 1].place; }
+      else trail.push({ key: key });
+      document.body.style.minHeight = "";
+    }
   }
-  var backHome = next === "home" && view.indexOf("detail:") === 0 && homeSpot;
   $("view-home").hidden = next !== "home";
   $("view-detail").hidden = !a;
   $("view-admin").hidden = !showAdmin;
@@ -2250,13 +2306,14 @@ function route(scroll) {
   fillBulbs();
   if (scroll) {
     if (h === "programme") $("programme").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
-    else if (backHome) {
-      var card = document.querySelector('#cards a[href="#a-' + CSS.escape(homeSpot.id) + '"]');
-      window.scrollTo(0, card && homeSpot.top != null ? pageTop(card) - homeSpot.top : homeSpot.y);
+    else if (back) {
+      var t = findShown(back.sig);
+      var y = t && back.top != null ? pageTop(t) - back.top : back.y;
+      if (y + innerHeight > document.documentElement.scrollHeight) document.body.style.minHeight = (y + innerHeight) + "px";
+      window.scrollTo(0, y);
     }
     else window.scrollTo(0, 0);
   }
-  if (next !== "home" && !a) homeSpot = null; // only a direct return from an activity page goes back to the spot
   highlight();
   updateFloat(Date.now());
 }

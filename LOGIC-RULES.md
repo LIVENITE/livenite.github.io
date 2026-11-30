@@ -124,9 +124,9 @@ Start is inclusive and end is exclusive.
 
 *Code:* `renderChrome()`, `highlight()`.
 
-**LINEUP-6. Coming back to the home page.** After opening an activity from the home page, coming straight back ("← Back to tonight", the Back button, or "Tonight" in the menu) returns to the card that was opened, at the same place on screen, even if the line-up has reordered since. If that card is gone, it returns to the old scroll position. Every other way into the home page starts at the top (MOTION-RULES rule 9, You keep your place). It lasts for the visit: a reload starts at the top.
+**LINEUP-6. Coming back to the home page.** After opening an activity from the home page, coming straight back ("← Back to tonight", the Back button, or "Tonight" in the menu) returns to the card that was opened, at the same place on screen, even if the line-up has reordered since. If that card is gone, it returns to the old scroll position. This is the home page case of NAV-2.
 
-*Code:* `homeSpot`, `pageTop()`, `route()`. *Check:* `preview-home-return`.
+*Code:* `route()` (screen memory). *Check:* `preview-home-return`.
 
 **LINEUP-5. Logo text.** The text at the top left of every page is set in Admin's Title section ("Logo text", up to 24 characters).
 *Code:* `titleArea`. *Check:* `preview-save-rules`.
@@ -444,6 +444,17 @@ The database checks EVT-3 against the event times after the save.
 
 ---
 
+## NAV: You keep your place (MOTION-RULES rule 9)
+
+**NAV-1. Same screen.** After any tap, whatever was tapped stays at the same place on screen: if something above it grew or shrank (a note wrapping, prize rows added, a panel folding), the page shifts by the same amount. Before a tap's work runs, the page is made at least as tall as where you are, so it can never get too short to stay put (the reserve is dropped when you change screens). If the focus fell back to the page (the tapped thing was redrawn, or turned itself off), it goes back to the tapped thing, its replacement, or its box, without scrolling. Checked right after the tap and again once ¼-second slides and folds have finished, unless you've scrolled in between.
+- Not covered (they follow their own rules): pinned bars (header, save bars, the unsaved-changes bar, the floating 50/50 badge), the run sheet's timeline and lists (which follow moved items, MOTION-RULES rule 6), and anything marked as an exception (`data-moves`: Add activity).
+
+**NAV-2. Changing screens.** A new screen starts at the top. Going back to the screen you came from (the Back button, a "← Back…" link, or the menu link to it) returns to the thing you tapped to leave, at the same place on screen; if it's gone, to the same scroll position. Screens are remembered as a trail for the visit; a reload starts fresh.
+
+*Code:* the click listener and `trail` in the routing section (`pageTop()`, `sigOf()`, `findShown()`, `screenKey()`, `route()`). *Check:* `preview-stay-put` (every screen, laptop and phone, own page and in a frame), `preview-home-return`.
+
+---
+
 ## ADMIN: Admin page layout
 
 **ADMIN-1. Panels fold.** Title section, Home page filters, Demo mode (previews only), Venues and Activities each fold on their heading (▸ / ▾), independently. For a new visitor, Activities starts open and the rest start folded; each browser remembers which were left open (`localStorage` key `livenite-folds`). A folded panel shows only its heading (Activities' Add activity and Clear all appear once it's unfolded). A folded panel with changes shows "Unsaved changes" on its heading (Demo mode shows "On" when it's on); the save bar also names panels with changes not applied. Unfolding slides the panel's contents in (MOTION-RULES rule 7).
@@ -617,3 +628,4 @@ How screens respond to taps, following MOTION-RULES.md. Rule numbers in brackets
 - **2026-11-30:** ADMIN-3: folded headings no longer count winners (it only ever showed for games with a game manager).
 - **2026-11-30:** New LINEUP-6: coming back to the home page from an activity returns to the card that was opened (a MOTION-RULES rule 9 exception).
 - **2026-11-30:** FILT-4: tapping a filter no longer makes the page jump up when few cards are left.
+- **2026-11-30:** New NAV section (NAV-1, NAV-2) for MOTION-RULES rule 9: one shared behaviour keeps the tapped thing in place on every screen, and going back to any screen returns to where you were. LINEUP-6 is now its home page case. Fixed: folding Admin panels, the run sheet's event-times Apply, the Draws screen's time and add-prize buttons, and going back between the Settings and Run sheet tabs.

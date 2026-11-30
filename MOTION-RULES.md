@@ -192,6 +192,7 @@ Fill this in for each project. AI assistants: ask about anything left blank befo
 | Error vibration (rule 11) | About 0.06 seconds, Android only |
 | Gentle cues from elsewhere (rule 12) | 50/50 pot amount counts up; a card glows briefly when it goes LIVE. Run sheet: changes from others appear without a cue |
 | How motion is built | Run sheet slides move the real blocks and list items (`rsTap()` in `site.js`); panels use CSS animations. No View Transitions (they block taps). |
+| How "You keep your place" is built | One shared click listener keeps the tapped thing in place and its focus; a screen trail remembers where you were (LOGIC-RULES NAV). Exceptions are marked `data-moves`. |
 | How to run the tests | `bash tests/run.sh` |
 | Behaviour reference document | `LOGIC-RULES.md` |
 | Data rules | `DATA-RULES.md` |
