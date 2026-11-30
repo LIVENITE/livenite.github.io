@@ -253,5 +253,17 @@ Dates before November 2 are approximate: those decisions were made in conversati
 - Mock-ups follow the motion, data and logic rules, including "You keep your place". A mock-up that can't is flagged when it's shown, not after. (Added Nov 30.)
 - After a mock-up is approved, any functionality that conflicts with its design is brought to the project owner for a decision: change the design, or add a written exception to the relevant rule. Exceptions are listed with the rule they belong to. (Added Nov 30.)
 
+**How we work: lessons from Nov 28–30** (Nov 30, 2026)
+Learnt from the menu, accordion and "You keep your place" sessions, where decisions were made without asking, tests passed for the wrong reasons, and the user tested a version that didn't have the fix.
+- **Check the user's setup first, and test in it.** At the start of design work, confirm the device and browser, whether "reduce motion" is on, and whether pages are viewed inside the artifact frame. Test in that same setup every time (inside a frame, laptop and phone, with motion on and off). Reduce motion being on hid every animation option, and the artifact frame caused jumps that a page on its own didn't.
+- **Look before answering.** Before saying "I didn't change X", "it works" or "it's fixed", check the actual file or test it in the user's setup. Never answer from memory.
+- **Say which version the user is looking at.** When a fix is made, publish it to the design preview together with its check, or say plainly that the preview doesn't have it yet. Never leave the user testing an old version without knowing.
+- **See it fail first.** For every bug, write a check that fails on the old code, fix the code, then watch the check pass. A check that can't fail isn't testing anything. (The stay-put test passed while the run sheet's End buttons still jumped, because it mistook them for the Start buttons.)
+- **Look for the pattern, not just the instance.** When the same kind of problem shows up twice (redraws losing your place), fix it once in a shared place, and add an automated check that hunts for it everywhere.
+- **Precise edits only.** Small, exact changes; no broad search-and-replace across a file; review the change before running tests.
+- **Mock-ups:** no inner frame unless needed, so comments can point at exact parts; animation mock-ups show whether reduce motion is on; experiments worth keeping are written so they can move straight into the site.
+- **Long work reports progress.** Long tests print progress as they go, and status updates give what's done, what's running and when it should finish.
+- **Old behaviour gets questioned too.** Rules nobody chose (such as the winners count that only showed for games with a game manager) are found by the consistency review in TODO.md and brought to the project owner.
+
 **Nothing goes live without asking first** (ongoing)
 - Changes are made and tested in the design preview first. Publishing to the live site, or changing the live database rules, happens only after an explicit go-ahead.

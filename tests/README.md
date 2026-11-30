@@ -46,6 +46,15 @@ Tests click the way a person does, so they catch what a person would hit.
 - **Save the way a person does:** press the box's Apply, then Save all in the save bar (`saveAll(page)` in `lib.mjs`).
 - **Wait for slides to finish** (a little over ¼ second) before checking where things ended up, but press buttons mid-slide where the rules promise taps keep working.
 
+## Writing checks that can fail
+
+Learnt Nov 30, when checks passed while the bug was still there:
+- **See it fail first.** Run a new check against the code *before* the fix (for example from an earlier commit with `git worktree add`) and make sure it fails there. Then fix, and watch it pass.
+- **Point at exactly one thing.** Find elements by an id or a `data-` label (`data-nudge`, `data-k`, `data-filter`, `data-key`), not by their words. Several buttons can share words (−5 under Start and End).
+- **Measure on the page, not the screen, and on the live element.** Use page positions (`offsetTop` up the chain, minus `scrollY`), which ignore press-in shrinking and scrolling. Re-find an element after a redraw; a replaced element reports zero size.
+- **Test where the user looks:** inside a frame (as the artifact viewer shows pages), on laptop and phone, and with reduce motion on and off.
+- **Long tests print progress,** and report every problem with the screen, size and button name.
+
 ## Adding a test
 
 New behaviour gets a test, and its rule in LOGIC-RULES.md names that test under *Check*. Tests print one `PASS` / `FAIL` line per check and finish with `all passed` when everything passed. Shared paths and the browser launcher are in `lib.mjs`.
