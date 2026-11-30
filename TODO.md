@@ -16,6 +16,8 @@
   2. Compare them with LOGIC-RULES.md.
   3. Bring a list of anything odd or unrecorded to decide on.
 
+- **Small fix: an open activity editor's slide-in can replay** (low priority). If someone else changes an activity's start time while an editor is open (another admin, or a game manager's "Start now"), the Activities list re-sorts and the open editor briefly fades and slides in again. Nothing is lost. Fix: once an editor has slid in, it drops the animation (`panelIn` removes `panel-in` when it ends), so moving it can't replay it. Add a check that fails before the fix (MOTION-RULES rule 7).
+
 - **Game manager logins.** Each game manager gets their own email login and can only update the games an admin assigns to them (end time, winners, ticket lists). Today only admins (the `managers` list) can log in and run every game screen.
 
 - **Rehearsal mode for new users and admins (to discuss).** A way to practise running the night on the live site, separate from demo mode. Demo mode stays as it is: preview only, with its current scope (a pretend clock for looking around). To talk through first:
