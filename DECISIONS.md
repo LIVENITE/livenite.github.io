@@ -242,6 +242,7 @@ Dates before November 2 are approximate: those decisions were made in conversati
 - Nov 30: Clear all keeps writing straight away (two taps, refused while other changes are applied), rather than waiting for Save all.
 - Nov 30: Load sample night's code stays in the site's script and is published with it; its button stays preview-only.
 - Nov 30: folded activity headings no longer count winners.
+- Nov 30: coming back to the home page from an activity (by any way back) returns to the card that was opened, at the same place on screen, rather than the exact scroll position, because the line-up reorders during the night.
 
 **Build mock-ups as approved; never resolve a conflict silently** (Nov 29, 2026)
 - When building from a mock-up the user approved, match it exactly: placement, wording, behaviour and look.

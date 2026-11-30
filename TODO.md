@@ -1,5 +1,9 @@
 # To do
 
+## Known test issue
+
+- **"demo mode survives a reload" fails now and then** (`preview-demo`). Sometimes the test browser loses its saved settings (`localStorage`) on reload, so demo mode is forgotten. It passes on a re-run; a real browser keeps those settings on disk. Seen Nov 28 and Nov 30. Worth making the test reload more robustly.
+
 ## Maybe later
 
 - **A venue filter on the home page** ("Venue ▾" beside the type filters). Not now (Nov 29).

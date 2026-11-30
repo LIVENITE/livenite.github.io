@@ -124,6 +124,10 @@ Start is inclusive and end is exclusive.
 
 *Code:* `renderChrome()`, `highlight()`.
 
+**LINEUP-6. Coming back to the home page.** After opening an activity from the home page, coming straight back ("← Back to tonight", the Back button, or "Tonight" in the menu) returns to the card that was opened, at the same place on screen, even if the line-up has reordered since. If that card is gone, it returns to the old scroll position. Every other way into the home page starts at the top, and every other page opens at the top (MOTION-RULES rule 9). It lasts for the visit: a reload starts at the top.
+
+*Code:* `homeSpot`, `pageTop()`, `route()`. *Check:* `preview-home-return`.
+
 **LINEUP-5. Logo text.** The text at the top left of every page is set in Admin's Title section ("Logo text", up to 24 characters).
 *Code:* `titleArea`. *Check:* `preview-save-rules`.
 
@@ -611,3 +615,4 @@ How screens respond to taps, following MOTION-RULES.md. Rule numbers in brackets
 - **2026-11-29:** MENU-2, MENU-4: back in line with the mock-up. The menu settings and the menu preview sit in the editor under Graphic; Apply keeps the editor open when the menu settings changed. The separate menu line in Activities is gone. The Draws type keeps its name "Draws (special, gets its own menu link)".
 - **2026-11-29:** New ADMIN-3 (Activities as an accordion, from the "Accordion" mock-up) and ADMIN-4 (Title section preview, from its mock-up). SAVE-1, MENU-4 and MOT updated. New DEMO-1a: Load sample night moved into Demo mode (previews only). Open dropdown lists stay readable on hover.
 - **2026-11-30:** ADMIN-3: folded headings no longer count winners (it only ever showed for games with a game manager).
+- **2026-11-30:** New LINEUP-6: coming back to the home page from an activity returns to the card that was opened (a MOTION-RULES rule 9 exception).

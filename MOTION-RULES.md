@@ -98,6 +98,8 @@ When a panel, editor, drawer or pop-up opens or closes, it slides in from its ed
 
 Going to a different screen or page happens instantly, and the new screen starts at the top.
 
+- **Exception: coming back to the home page** from an activity page returns to the card you opened, at the same place on screen (LOGIC-RULES LINEUP-6). It still happens instantly, with no scrolling animation.
+
 ## 10. Reduce motion is respected
 
 When someone has reduce motion turned on:
@@ -180,6 +182,7 @@ Fill this in for each project. AI assistants: ask about anything left blank befo
 - *Nov 13, 2026:* first version, from questions answered and the "Motion options" mock-up.
 - *Nov 14, 2026:* rule 4: a changed value glows on its text, not its whole row; a dropdown you just changed doesn't glow.
 - *Nov 16, 2026:* rule 5: no animation may block a tap; slides move the real items instead of using page-picture effects (which ignored taps, so Save all straight after Apply was lost).
+- *Nov 30, 2026:* rule 9 exception: coming back to the home page from an activity returns to the card you opened.
 - *Nov 29, 2026:* rule 3 exception for open accordion headings (white, no stripe, no mini card). Accordion headings press in and get the strong hover; editors slide in and out as rows open and fold; the "Stay / Lose your changes" bar slides away; after Save all, rows slide into order and the saved ones glow. Dropdowns keep a solid hover colour, so their open lists stay readable.
 - *Nov 28, 2026:* home page filters press in, the chosen one turns white, and cards a filter brings in slide in. The menu preview in the 50/50 and Draws editor glows when Apply changes it.
 - *Nov 16, 2026:* rule 6: the page doesn't reshape itself around you, and a page scroll is never movement; checklist item 8: repeat at the bottom of the page. Learnt when Apply folded a section, the page scrolled, every block slid and the footer covered Save all.

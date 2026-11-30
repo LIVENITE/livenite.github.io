@@ -2204,6 +2204,11 @@ function animatePot(from, to) {
 
 // ---------- Routing ----------
 var view = "";
+// Coming back to the home page from an activity returns to the card that was opened, at the same place on screen
+// (LOGIC-RULES LINEUP-6, MOTION-RULES rule 9 exception). If that card is gone, the old scroll position is used.
+var homeSpot = null;
+// Where an element sits on the page, ignoring transforms (a tapped card is mid-way through pressing in).
+function pageTop(n) { var t = 0; while (n) { t += n.offsetTop; n = n.offsetParent; } return t; }
 function route(scroll) {
   var h = (location.hash || "").slice(1);
   var a = h.indexOf("a-") === 0 ? byId(h.slice(2)) : null;
@@ -2213,6 +2218,11 @@ function route(scroll) {
   // Admin pages need a login; the game screen shows the login until then.
   var showAdmin = wantsAdmin && !gm && !rs;
   var next = a ? "detail:" + a.id : gm ? "gm:" + gm.id : rs ? "runsheet" : showAdmin ? "admin" : "home";
+  if (view === "home" && a) {
+    var opened = document.querySelector('#cards a[href="#a-' + CSS.escape(a.id) + '"]');
+    homeSpot = { id: a.id, top: opened ? pageTop(opened) - scrollY : null, y: scrollY };
+  }
+  var backHome = next === "home" && view.indexOf("detail:") === 0 && homeSpot;
   $("view-home").hidden = next !== "home";
   $("view-detail").hidden = !a;
   $("view-admin").hidden = !showAdmin;
@@ -2232,8 +2242,13 @@ function route(scroll) {
   fillBulbs();
   if (scroll) {
     if (h === "programme") $("programme").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+    else if (backHome) {
+      var card = document.querySelector('#cards a[href="#a-' + CSS.escape(homeSpot.id) + '"]');
+      window.scrollTo(0, card && homeSpot.top != null ? pageTop(card) - homeSpot.top : homeSpot.y);
+    }
     else window.scrollTo(0, 0);
   }
+  if (next !== "home" && !a) homeSpot = null; // only a direct return from an activity page goes back to the spot
   highlight();
   updateFloat(Date.now());
 }
