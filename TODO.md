@@ -10,6 +10,8 @@
 
 ## Next to build
 
+- **Fix what the stay-put test found (Nov 30), then add `preview-stay-put` to `tests/run.sh`.** Run `node tests/preview-stay-put.test.mjs --report` for the current list. Waiting on decisions for some (see the Nov 30 report).
+
 - **Consistency review.** Look for hidden rules like the winners count that only showed for games with a game manager (found Nov 30; it came from where the code was placed on Oct 29, not from a decision). Change nothing until decided:
   1. Go through each screen and list every rule like "this only shows when…".
   2. Compare them with LOGIC-RULES.md.
