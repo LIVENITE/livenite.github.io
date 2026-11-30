@@ -577,6 +577,8 @@ a.card:active { transform: scale(0.97); filter: brightness(0.9); }
 
 /* ================= Home page filters and menu settings (LOGIC-RULES FILT, MENU) ================= */
 .home .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+/* The line-up is at least a screen tall, so a filter showing few cards never makes the page too short to keep the filter row in place. */
+.home #programme { min-height: 100vh; }
 .chip { flex: none; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--line); background: transparent; color: var(--text);
   font: 600 15px var(--font-body); cursor: pointer; white-space: nowrap; }
 .chip .n { font-family: var(--font-num); margin-left: 6px; opacity: 0.7; }

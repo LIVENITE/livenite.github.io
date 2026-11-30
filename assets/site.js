@@ -420,7 +420,15 @@ function renderFilters(now) {
     b.setAttribute("aria-pressed", String(homeFilter === f.id));
     b.append(document.createTextNode(f.label));
     if (f.id !== "all") b.append(el("span", "n", String(acts.filter(function (a) { return inFilter(a, f.id, now); }).length)));
-    b.addEventListener("click", function () { homeFilter = homeFilter === f.id && f.id !== "all" ? "all" : f.id; renderCards(true); });
+    b.addEventListener("click", function () {
+      // The filter row stays where it is on screen (the cards below change, the page doesn't jump), and the tapped
+      // filter keeps the focus without scrolling (LOGIC-RULES FILT-4).
+      var top = row.getBoundingClientRect().top;
+      homeFilter = homeFilter === f.id && f.id !== "all" ? "all" : f.id;
+      renderCards(true);
+      window.scrollBy(0, row.getBoundingClientRect().top - top);
+      var again = row.querySelector('[data-filter="' + f.id + '"]'); if (again) again.focus({ preventScroll: true });
+    });
     row.append(b);
   });
 }

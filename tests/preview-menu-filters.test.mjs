@@ -76,6 +76,18 @@ ck(!(await chips()).includes("social") && (await p.locator("#filters .chip[data-
 ck((await p.locator("#filters .chip[data-filter=game]").innerText()).startsWith("Games & fun"), "renamed label shows");
 ck(await p.locator("#filters .chip[data-filter=all]").isDisabled() === false, "All is always there");
 
+// Tapping a filter keeps the filter row where it is on screen, even when few cards are left (FILT-4).
+for (const [W, H] of [[1280, 800], [390, 760]]) {
+  const r = await b.newPage({ viewport: { width: W, height: H } }); r.on("pageerror", (e) => errs.push(e.message));
+  await r.goto(PREVIEW + "#"); await r.waitForTimeout(500);
+  await r.locator("#filters").evaluate((n) => { let t = 0, e = n; while (e) { t += e.offsetTop; e = e.offsetParent; } scrollTo(0, t - 100); }); await r.waitForTimeout(150);
+  const y0 = Math.round((await r.locator("#filters").boundingBox()).y);
+  await r.locator("#filters .chip[data-filter=challenge]").click(); await r.waitForTimeout(300);
+  const y1 = Math.round((await r.locator("#filters").boundingBox()).y);
+  ck(await r.locator("#cards a.card").count() === 1 && Math.abs(y1 - y0) <= 1, W + ": a filter with one card leaves the filter row in place (" + y0 + " → " + y1 + ")");
+  ck(await r.evaluate(() => document.activeElement && document.activeElement.getAttribute("data-filter") === "challenge"), W + ": the tapped filter keeps the focus");
+  await r.close();
+}
 // Phone: the filters wrap, nothing runs off the screen.
 const q = await b.newPage({ viewport: { width: 390, height: 800 } }); q.on("pageerror", (e) => errs.push(e.message));
 await q.goto(PREVIEW + "#"); await q.waitForTimeout(500);

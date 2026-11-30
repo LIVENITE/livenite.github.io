@@ -161,7 +161,7 @@ Start is inclusive and end is exclusive.
 
 **FILT-3. Admin "Home page filters".** One row per filter: a Show tick and a label (2 to 16 characters; Apply refuses anything else). All is always shown and can't be renamed. Apply, then Save all, like every box (SAVE). Saved as `filters` in the site settings (database rules: a list of at most 12).
 
-**FILT-4. Motion.** Filters press in; the chosen one turns white (MOT-1, MOT-2). Cards a filter brings in slide in (MOT-5). The cards are redrawn; the filter buttons are only redrawn when their labels or counts change, so a tap is never lost.
+**FILT-4. Motion.** Filters press in; the chosen one turns white (MOT-1, MOT-2). Cards a filter brings in slide in (MOT-5). The cards are redrawn; the filter buttons are only redrawn when their labels or counts change, so a tap is never lost. Tapping a filter keeps the filter row where it is on screen, and the tapped filter keeps the focus; the line-up section is at least a screen tall, so a filter showing few cards never forces the page to jump up.
 
 *Code:* `FILTERS`, `filtersOf()`, `inFilter()`, `hasResults()`, `renderFilters()`, `renderCards()`, `filterArea`. *Check:* `preview-menu-filters`, `preview-save-rules`, `preview-motion`, `database-rules`.
 
@@ -616,3 +616,4 @@ How screens respond to taps, following MOTION-RULES.md. Rule numbers in brackets
 - **2026-11-29:** New ADMIN-3 (Activities as an accordion, from the "Accordion" mock-up) and ADMIN-4 (Title section preview, from its mock-up). SAVE-1, MENU-4 and MOT updated. New DEMO-1a: Load sample night moved into Demo mode (previews only). Open dropdown lists stay readable on hover.
 - **2026-11-30:** ADMIN-3: folded headings no longer count winners (it only ever showed for games with a game manager).
 - **2026-11-30:** New LINEUP-6: coming back to the home page from an activity returns to the card that was opened (a MOTION-RULES rule 9 exception).
+- **2026-11-30:** FILT-4: tapping a filter no longer makes the page jump up when few cards are left.
