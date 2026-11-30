@@ -33,7 +33,7 @@ html = once(html, '<link rel="stylesheet" href="assets/cards.css">', "<style>\n"
 html = once(html, '<script type="module" src="assets/site.js"></script>',
             "<script>\n(function () {\n" + shim + "\n" + fmt + "\n" + js + "\n})();\n</script>")
 html = once(html, '<div class="wrap">\n  <p class="preview-note" id="conn-note"', banner + '\n<div class="wrap">\n  <p class="preview-note" id="conn-note"')
-html = once(html, '<title>LIVENITE</title>', '<title>LIVENITE Design</title>')
+html = once(html, '<title>LIVENITE</title>', '<title>CURRENT LIVENITE Design</title>')
 html = html.replace('href="5050/tv/"', 'href="#"')
 
 # Preview-only add-ons (demo mode). They're attached here, at build time, so the site's own files
