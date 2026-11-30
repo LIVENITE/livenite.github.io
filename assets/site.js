@@ -1097,7 +1097,6 @@ function renderActList(before, glowKeys) {
     if (r.a || st) n.append(el("span", null, clock(startOf(a)) + " · " + (VENUES[a.venue] || a.venue) + " · " + a.len + " min"));
     if ((r.a || st) && a.hasManager) {
       var cl = el("span"); cl.style.marginTop = "6px"; cl.append(el("span", "gm-chip", "Game manager: " + a.manager));
-      if ((a.winners || []).length) cl.append(document.createTextNode("  " + a.winners.length + (a.winners.length === 1 ? " winner" : " winners")));
       n.append(cl);
     }
     if (st) n.append(el("span", "unsaved staged-note", st.kind === "new" ? "New, unsaved" : del ? "Will be deleted when you press Save all" : "Unsaved change"));

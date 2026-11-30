@@ -14,6 +14,7 @@ for (const vp of [{ width: 1280, height: 1000 }, { width: 390, height: 844 }]) {
   ck(await p.evaluate(() => [...document.querySelectorAll("#acts-box .c-title")].every((h) => !/[▾▸]/.test(getComputedStyle(h, "::before").content))), w + "card titles have no fold arrow (only panel headings do)");
   ck((await pk.locator(".acc-ctl button").allInnerTexts()).join(",") === "Apply,Undo,Delete" && await pk.locator(".acc-head a.btn").count() === 0, w + "an open heading has Apply, Undo, Delete and no Game screen button");
   ck(await actRow(p, "CORNHOLE").locator(".acc-head a.btn", { hasText: "Game screen" }).count() === 1, w + "a folded heading keeps its Game screen button");
+  ck(!/winner/i.test(await actRow(p, "PLINKO").locator(".acc-head").innerText()), w + "folded headings don't count winners");
   await fld(pk, "m-len").fill("45");
   ck((await pk.locator(".acc-status").innerText()).startsWith("Press Apply"), w + "typing shows Press Apply on the heading");
   ck((await p.locator("#admin-savebar").innerText()).includes("Apply or undo"), w + "Save all waits for changes not applied");
