@@ -78,7 +78,8 @@ for (const [W, H] of [[1280, 800], [390, 844]]) for (const inFrame of [false, tr
       // Its key, to find its replacement if a redraw swaps it: id, data-k/data-filter/data-nav, or its text in the same row.
       const row = n.closest("[data-key], [data-id], .acc-row, li, section, .panel");
       const key = n.id || n.getAttribute("data-k") || n.getAttribute("data-filter") || n.getAttribute("data-nav") || "";
-      return { text, key, rowKey: row && (row.getAttribute("data-key") || row.getAttribute("data-id") || row.id || "") };
+      const box = n.parentElement && n.parentElement.closest("[id]");
+      return { text, norm: text.replace(/[▸▾]/g, "").replace(/\s+/g, " ").trim(), key, tag: n.tagName, cls: n.className && n.className.baseVal === undefined ? n.className : "", boxId: box ? box.id : "", rowKey: row && (row.getAttribute("data-key") || row.getAttribute("data-id") || row.id || "") };
     }, i);
     if (!info || SKIP.test(label(info.text))) continue;
     // Put it about 40% of the way down the screen (as far as the page allows), then tap it.
@@ -93,7 +94,8 @@ for (const [W, H] of [[1280, 800], [390, 844]]) for (const inFrame of [false, tr
       if (!n || !n.isConnected || !n.getBoundingClientRect().height) { // a redraw replaced it: find the replacement
         const cands = [...document.querySelectorAll('button, a[href], [role="button"], input, select, summary')].filter((c) => c.getBoundingClientRect().height);
         n = cands.find((c) => info.key && (c.id === info.key || c.getAttribute("data-k") === info.key || c.getAttribute("data-filter") === info.key || c.getAttribute("data-nav") === info.key) && (!info.rowKey || (c.closest("[data-key], [data-id], .acc-row, li, section, .panel") || {}).id === info.rowKey || ((c.closest("[data-key], [data-id]") || { getAttribute: () => "" }).getAttribute("data-key") || "") === info.rowKey || ((c.closest("[data-key], [data-id]") || { getAttribute: () => "" }).getAttribute("data-id") || "") === info.rowKey))
-          || cands.find((c) => (c.getAttribute("aria-label") || c.textContent || "").trim() === info.text);
+          || (info.rowKey && info.cls ? [...document.querySelectorAll('[data-key="' + info.rowKey + '"] ' + info.tag)].find((c) => c.className === info.cls && c.getBoundingClientRect().height) : null)
+          || cands.find((c) => (c.getAttribute("aria-label") || c.textContent || "").replace(/[▸▾]/g, "").replace(/\s+/g, " ").trim() === info.norm && (!info.boxId || (c.parentElement && c.parentElement.closest("[id]") || {}).id === info.boxId));
       }
       let t = null; if (n) { if (n.closest(".sheet, .page-bar, .save-bar, .topbar")) t = n.getBoundingClientRect().top; else { t = 0; let e = n; while (e) { t += e.offsetTop; e = e.offsetParent; } t -= scrollY; } }
       const ae = document.activeElement;
@@ -114,7 +116,9 @@ for (const [W, H] of [[1280, 800], [390, 844]]) for (const inFrame of [false, tr
       continue;
     }
     if (ALLOW.test(label(info.text))) continue;
-    if (after.top == null) problems.push(`${what} disappeared after the tap (nothing found in its place)`);
+    // A tapped thing that's really gone (say, the winner it removed) is fine if the page stayed still and the focus
+    // went somewhere sensible.
+    if (after.top == null) { if (Math.abs(after.y - before.y) > 1) problems.push(`${what} disappeared and the page scrolled ${Math.round(after.y - before.y)} px`); else if (after.focusLost) problems.push(`${what} disappeared and the focus fell back to the page`); }
     else if (Math.abs(after.top - before.top) > 2) problems.push(`${what} moved ${Math.round(after.top - before.top)} px on screen` + (after.y !== before.y ? ` (the page scrolled ${Math.round(after.y - before.y)} px)` : ""));
     if (after.focusLost && after.top != null) problems.push(`${what} lost the focus (it fell back to the page)`);
     if (after.leave) { await f.locator("#leave-stay").click(); await p.waitForTimeout(300); }

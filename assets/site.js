@@ -2218,7 +2218,9 @@ function pageTop(n) { var t = 0; while (n) { t += n.offsetTop; n = n.offsetParen
 function shown(n) { return !!n && n.isConnected && n.getBoundingClientRect().height > 0; }
 // A way to find a tapped thing again, or its replacement after a redraw.
 function sigOf(n) {
-  var row = n.closest("[data-key]"), pre = row ? '[data-key="' + CSS.escape(row.getAttribute("data-key")) + '"] ' : "";
+  // Looked for inside its own row or box, so a menu button with the same link (Draws, 50/50) is never mistaken for it.
+  var row = n.closest("[data-key]"), box = n.parentElement && n.parentElement.closest("[id]");
+  var pre = row ? '[data-key="' + CSS.escape(row.getAttribute("data-key")) + '"] ' : box ? "#" + CSS.escape(box.id) + " " : "";
   if (n.id) return "#" + CSS.escape(n.id);
   if (n.getAttribute("href")) return pre + 'a[href="' + CSS.escape(n.getAttribute("href")) + '"]';
   var k = ["data-filter", "data-k", "data-adjust", "data-nav"].filter(function (x) { return n.hasAttribute(x); })[0];
@@ -2227,6 +2229,15 @@ function sigOf(n) {
   return null;
 }
 function findShown(sig) { if (!sig) return null; var l = document.querySelectorAll(sig); for (var i = 0; i < l.length; i++) if (shown(l[i])) return l[i]; return null; }
+// A tapped thing's words, without fold arrows (▸ / ▾ change when it's tapped), to find it again after a redraw.
+function tapText(n) { return (n.getAttribute("aria-label") || n.textContent || "").replace(/[▸▾]/g, "").replace(/\s+/g, " ").trim(); }
+function findAgain(tap) {
+  var t = shown(tap.el) ? tap.el : findShown(tap.sig);
+  if (t || !tap.boxId) return t;
+  var box = document.getElementById(tap.boxId); if (!box) return null;
+  var l = box.querySelectorAll(tap.el.tagName); for (var i = 0; i < l.length; i++) if (shown(l[i]) && tapText(l[i]) === tap.text) return l[i];
+  return null;
+}
 function screenKey() { var h = location.hash; return h && h !== "#" ? h : "#"; }
 // Things that follow their own rules, or sit in pinned bars that don't scroll with the page.
 var OWN_PLACE = "[data-moves], .topbar, .page-bar, .save-bar, .leave-bar, .fp-link, #rs-tl, #rs-list, #rs-away, .sheet";
@@ -2237,14 +2248,16 @@ var lastTap = null;
 document.addEventListener("click", function (e) {
   var n = e.target.closest && e.target.closest('a, button, [role="button"], input, select, summary, label, .chip');
   if (!n) return;
-  var tap = lastTap = { el: n, sig: sigOf(n), top: pageTop(n) - scrollY, y: scrollY, key: screenKey() };
+  var box = n.parentElement && n.parentElement.closest("[id]");
+  var tap = lastTap = { el: n, sig: sigOf(n), top: pageTop(n) - scrollY, y: scrollY, key: screenKey(), text: tapText(n), boxId: box ? box.id : null,
+    boxes: (function () { var out = [], b = n.parentElement; while (b && b !== document.body) { if (b.matches("section, .panel, form, li, [id]")) out.push(b); b = b.parentElement; } return out; })() };
   if (n.closest(OWN_PLACE)) return;
   var b = document.body, need = scrollY + innerHeight;
   if (parseFloat(b.style.minHeight || 0) < need) b.style.minHeight = need + "px";
   var fix = function (second) {
     if (screenKey() !== tap.key || lastTap !== tap) return;
     if (second && Math.abs(scrollY - tap.after) > 1) return; // the person has scrolled since: leave it
-    var t = shown(tap.el) ? tap.el : findShown(tap.sig);
+    var t = findAgain(tap);
     if (t) {
       var d = pageTop(t) - scrollY - tap.top;
       if (Math.abs(d) >= 1) {
@@ -2257,6 +2270,10 @@ document.addEventListener("click", function (e) {
         var to = t.disabled ? t.closest("section, .panel, form, li") : t;
         if (to) { if (to !== t && !to.hasAttribute("tabindex")) to.tabIndex = -1; to.focus({ preventScroll: true }); }
       }
+    } else {
+      // The tapped thing is gone (say, the winner it removed): the focus goes to the nearest box still on screen.
+      var ae2 = document.activeElement;
+      if (!ae2 || ae2 === b) { var keep = tap.boxes.filter(shown)[0]; if (keep) { if (!keep.hasAttribute("tabindex")) keep.tabIndex = -1; keep.focus({ preventScroll: true }); } }
     }
     tap.after = scrollY;
   };
