@@ -1810,6 +1810,7 @@ function rsControls(a, list) {
     var br = el("div", "btn-row");
     [-5, 5, 10].forEach(function (d) {
       var b = el("button", "btn ghost small", (d > 0 ? "+" : "−") + Math.abs(d)); b.type = "button";
+      b.setAttribute("data-nudge", which + d); // Start and End have the same buttons; this tells them apart (NAV-1)
       b.addEventListener("click", function () { var k = rsCur(a); which === "s" ? rsSetDraft(a, k.s + d, k.e + d) : rsSetDraft(a, k.s, k.e + d); });
       br.append(b);
     });
@@ -2223,7 +2224,7 @@ function sigOf(n) {
   var pre = row ? '[data-key="' + CSS.escape(row.getAttribute("data-key")) + '"] ' : box ? "#" + CSS.escape(box.id) + " " : "";
   if (n.id) return "#" + CSS.escape(n.id);
   if (n.getAttribute("href")) return pre + 'a[href="' + CSS.escape(n.getAttribute("href")) + '"]';
-  var k = ["data-filter", "data-k", "data-adjust", "data-nav"].filter(function (x) { return n.hasAttribute(x); })[0];
+  var k = ["data-filter", "data-k", "data-adjust", "data-nudge", "data-nav"].filter(function (x) { return n.hasAttribute(x); })[0];
   if (k) return pre + "[" + k + '="' + CSS.escape(n.getAttribute(k)) + '"]';
   if (row && n.classList.contains("acc-head")) return pre + ".acc-head";
   return null;
@@ -2231,12 +2232,13 @@ function sigOf(n) {
 function findShown(sig) { if (!sig) return null; var l = document.querySelectorAll(sig); for (var i = 0; i < l.length; i++) if (shown(l[i])) return l[i]; return null; }
 // A tapped thing's words, without fold arrows (▸ / ▾ change when it's tapped), to find it again after a redraw.
 function tapText(n) { return (n.getAttribute("aria-label") || n.textContent || "").replace(/[▸▾]/g, "").replace(/\s+/g, " ").trim(); }
+// Buttons in the box with the same words as n, in page order (several can share words, such as −5 under Start and End).
+function sameWords(box, tag, text) { return [].filter.call(box.querySelectorAll(tag), function (c) { return shown(c) && tapText(c) === text; }); }
 function findAgain(tap) {
   var t = shown(tap.el) ? tap.el : findShown(tap.sig);
   if (t || !tap.boxId) return t;
   var box = document.getElementById(tap.boxId); if (!box) return null;
-  var l = box.querySelectorAll(tap.el.tagName); for (var i = 0; i < l.length; i++) if (shown(l[i]) && tapText(l[i]) === tap.text) return l[i];
-  return null;
+  return sameWords(box, tap.el.tagName, tap.text)[tap.nth] || null;
 }
 function screenKey() { var h = location.hash; return h && h !== "#" ? h : "#"; }
 // Things that follow their own rules, or sit in pinned bars that don't scroll with the page.
@@ -2250,6 +2252,7 @@ document.addEventListener("click", function (e) {
   if (!n) return;
   var box = n.parentElement && n.parentElement.closest("[id]");
   var tap = lastTap = { el: n, sig: sigOf(n), top: pageTop(n) - scrollY, y: scrollY, key: screenKey(), text: tapText(n), boxId: box ? box.id : null,
+    nth: box ? sameWords(box, n.tagName, tapText(n)).indexOf(n) : 0,
     boxes: (function () { var out = [], b = n.parentElement; while (b && b !== document.body) { if (b.matches("section, .panel, form, li, [id]")) out.push(b); b = b.parentElement; } return out; })() };
   if (n.closest(OWN_PLACE)) return;
   var b = document.body, need = scrollY + innerHeight;

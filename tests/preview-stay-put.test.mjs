@@ -79,7 +79,10 @@ for (const [W, H] of [[1280, 800], [390, 844]]) for (const inFrame of [false, tr
       const row = n.closest("[data-key], [data-id], .acc-row, li, section, .panel");
       const key = n.id || n.getAttribute("data-k") || n.getAttribute("data-filter") || n.getAttribute("data-nav") || "";
       const box = n.parentElement && n.parentElement.closest("[id]");
-      return { text, norm: text.replace(/[▸▾]/g, "").replace(/\s+/g, " ").trim(), key, tag: n.tagName, cls: n.className && n.className.baseVal === undefined ? n.className : "", boxId: box ? box.id : "", rowKey: row && (row.getAttribute("data-key") || row.getAttribute("data-id") || row.id || "") };
+      const norm = text.replace(/[▸▾]/g, "").replace(/\s+/g, " ").trim();
+      // Which of the buttons with these same words it is (−5 under Start and under End share words).
+      const nth = box ? [...box.querySelectorAll(n.tagName)].filter((c) => c.getBoundingClientRect().height && (c.getAttribute("aria-label") || c.textContent || "").replace(/[▸▾]/g, "").replace(/\s+/g, " ").trim() === norm).indexOf(n) : 0;
+      return { text, norm, nth, key: key || n.getAttribute("data-nudge") || "", tag: n.tagName, cls: n.className && n.className.baseVal === undefined ? n.className : "", boxId: box ? box.id : "", rowKey: row && (row.getAttribute("data-key") || row.getAttribute("data-id") || row.id || "") };
     }, i);
     if (!info || SKIP.test(label(info.text))) continue;
     // Put it about 40% of the way down the screen (as far as the page allows), then tap it.
@@ -93,9 +96,9 @@ for (const [W, H] of [[1280, 800], [390, 844]]) for (const inFrame of [false, tr
       let n = document.querySelector('[data-sp="' + i + '"]');
       if (!n || !n.isConnected || !n.getBoundingClientRect().height) { // a redraw replaced it: find the replacement
         const cands = [...document.querySelectorAll('button, a[href], [role="button"], input, select, summary')].filter((c) => c.getBoundingClientRect().height);
-        n = cands.find((c) => info.key && (c.id === info.key || c.getAttribute("data-k") === info.key || c.getAttribute("data-filter") === info.key || c.getAttribute("data-nav") === info.key) && (!info.rowKey || (c.closest("[data-key], [data-id], .acc-row, li, section, .panel") || {}).id === info.rowKey || ((c.closest("[data-key], [data-id]") || { getAttribute: () => "" }).getAttribute("data-key") || "") === info.rowKey || ((c.closest("[data-key], [data-id]") || { getAttribute: () => "" }).getAttribute("data-id") || "") === info.rowKey))
+        n = cands.find((c) => info.key && (c.id === info.key || c.getAttribute("data-nudge") === info.key || c.getAttribute("data-k") === info.key || c.getAttribute("data-filter") === info.key || c.getAttribute("data-nav") === info.key) && (!info.rowKey || (c.closest("[data-key], [data-id], .acc-row, li, section, .panel") || {}).id === info.rowKey || ((c.closest("[data-key], [data-id]") || { getAttribute: () => "" }).getAttribute("data-key") || "") === info.rowKey || ((c.closest("[data-key], [data-id]") || { getAttribute: () => "" }).getAttribute("data-id") || "") === info.rowKey))
           || (info.rowKey && info.cls ? [...document.querySelectorAll('[data-key="' + info.rowKey + '"] ' + info.tag)].find((c) => c.className === info.cls && c.getBoundingClientRect().height) : null)
-          || cands.find((c) => (c.getAttribute("aria-label") || c.textContent || "").replace(/[▸▾]/g, "").replace(/\s+/g, " ").trim() === info.norm && (!info.boxId || (c.parentElement && c.parentElement.closest("[id]") || {}).id === info.boxId));
+          || cands.filter((c) => (c.getAttribute("aria-label") || c.textContent || "").replace(/[▸▾]/g, "").replace(/\s+/g, " ").trim() === info.norm && (!info.boxId || (c.parentElement && c.parentElement.closest("[id]") || {}).id === info.boxId))[info.nth];
       }
       let t = null; if (n) { if (n.closest(".sheet, .page-bar, .save-bar, .topbar")) t = n.getBoundingClientRect().top; else { t = 0; let e = n; while (e) { t += e.offsetTop; e = e.offsetParent; } t -= scrollY; } }
       const ae = document.activeElement;
