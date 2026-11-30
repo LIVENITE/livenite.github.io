@@ -10,7 +10,6 @@
 
 ## Next to build
 
-- **Stay-put test, second pass.** It only taps what's showing when a screen first opens. Extend it to open panels first (an activity in the accordion, the run sheet's editing panel, the phone "Running late" sheet) and tap the buttons inside them.
 
 - **Consistency review.** Look for hidden rules like the winners count that only showed for games with a game manager (found Nov 30; it came from where the code was placed on Oct 29, not from a decision). Change nothing until decided:
   1. Go through each screen and list every rule like "this only shows when…".
