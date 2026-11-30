@@ -239,6 +239,9 @@ Dates before November 2 are approximate: those decisions were made in conversati
 - Switching between the Settings and Run sheet tabs still needs changes saved (or dropped) first.
 - Admin panels (Title, filters, venues…) stay independently foldable, not one-at-a-time.
 - Open dropdown lists were unreadable on computers when the mouse sat on them; fixed everywhere.
+- Nov 30: Clear all keeps writing straight away (two taps, refused while other changes are applied), rather than waiting for Save all.
+- Nov 30: Load sample night's code stays in the site's script and is published with it; its button stays preview-only.
+- Nov 30: folded activity headings no longer count winners.
 
 **Build mock-ups as approved; never resolve a conflict silently** (Nov 29, 2026)
 - When building from a mock-up the user approved, match it exactly: placement, wording, behaviour and look.

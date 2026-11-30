@@ -6,6 +6,11 @@
 
 ## Next to build
 
+- **Consistency review.** Look for hidden rules like the winners count that only showed for games with a game manager (found Nov 30; it came from where the code was placed on Oct 29, not from a decision). Change nothing until decided:
+  1. Go through each screen and list every rule like "this only shows when…".
+  2. Compare them with LOGIC-RULES.md.
+  3. Bring a list of anything odd or unrecorded to decide on.
+
 - **Game manager logins.** Each game manager gets their own email login and can only update the games an admin assigns to them (end time, winners, ticket lists). Today only admins (the `managers` list) can log in and run every game screen.
 
 - **Rehearsal mode for new users and admins (to discuss).** A way to practise running the night on the live site, separate from demo mode. Demo mode stays as it is: preview only, with its current scope (a pretend clock for looking around). To talk through first:
@@ -25,6 +30,8 @@ The design was published to the live site on Nov 16: the database rules were upd
 2. **Tidy the test data:** CORNHOLE, STRONG MAN/WOMAN and RESTROOOMS are still at about 1–3 AM on Oct 29, from earlier testing. They'll show as outside event hours.
 
 **Next publish (menu and filters Nov 28; accordion, Title preview Nov 29):** the database rules changed (new `menuShow`, `menuText` and `filters` fields), so they must go live before or with the site files. With the old rules, saving any Draws, 50/50 or new activity, or the filters, would be refused.
+
+**Load sample night when publishing (Nov 30):** its code stays in `assets/site.js`, so it goes to the live site with the site files (the two practice-database tests use it). Its button stays in the preview-only Demo mode panel, so the live page has no button.
 
 Publishing again later: update the database rules first if they changed, then copy the site files (`index.html`, `assets/`, the 50/50 pages) and the documents from `design` to `main`. Demo mode, `preview-tools/`, `preview-only/`, `tests/` and `backups/` stay on `design`.
 
