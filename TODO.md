@@ -17,6 +17,7 @@
   - What a rehearsal covers: practising game screens and the run sheet, training new admins and game managers.
   - Keeping real data safe: a pretend clock must never save real times (Start now, End now, Running late, "All tickets drawn" all use "now"). Options include a look-only rehearsal, a separate practice copy of the data, or loading the live line-up into a preview.
   - Who can use it, and how to make sure it can't be left on by accident on event night.
+  - Also decide here whether Demo mode and "Load sample night" come to the live site (asked Nov 30, put on hold). Already agreed for when they do: Load sample night on the live site works only when Activities is empty. Open questions: what can be saved while the pretend clock is on, how Demo mode turns itself off, and who can turn it on. Note: on the live site the pretend clock must not change the browser's own clock (Firebase uses it to keep admins logged in).
 
 ## Later (with the Blaze plan)
 
