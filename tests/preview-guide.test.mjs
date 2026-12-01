@@ -11,6 +11,10 @@ for (const [n, vp] of [["desk", { width: 1280, height: 900 }], ["phone", { width
   await p.goto(f + "#gm-" + pr); await p.waitForTimeout(300);
   ck(await p.isVisible("#gm-guide") && (await p.locator("#gm-guide-steps li").count()) === 5, n + " Draws screen shows the 5-step guide");
   ck((await now()).startsWith("End time passed"), n + " finished, not all drawn → step 4 highlighted: " + await now());
+  // It starts folded (game screen layout, Dec 1); tapping its heading opens the steps.
+  ck(!(await p.isVisible("#gm-guide-steps")), n + " the guide starts folded");
+  await p.click("#gm-guide summary"); await p.waitForTimeout(300);
+  ck(await p.isVisible("#gm-guide-steps"), n + " tapping the guide's heading opens it");
   if (n === "phone") await p.locator("#gm-guide").screenshot({ path: SHOTS + "/guide-phone.png" });
   await p.click("#gm-start-now"); await p.click("#gm-time-save"); await saveAll(p);
   ck((await now()).startsWith("Drawing"), n + " after Start now → Drawing step: " + await now());
@@ -21,6 +25,7 @@ for (const [n, vp] of [["desk", { width: 1280, height: 900 }], ["phone", { width
   await p.goto(f + "#gm-" + pl); await p.waitForTimeout(300);
   ck(!(await p.isVisible("#gm-guide")), n + " regular games have no draw guide");
   await p.goto(f + "#gm-" + dp); await p.waitForTimeout(300);
+  ck(await p.isVisible("#gm-guide-steps"), n + " the guide stays open on another game once opened");
   await p.click("#gm-guide summary"); ck(!(await p.isVisible("#gm-guide-steps")), n + " guide folds away");
   ck(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), n + " no sideways scroll");
 }

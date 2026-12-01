@@ -516,7 +516,7 @@ function undoArea(o) {
 function markArea(o) {
   if (o.mark) { o.mark(); markPageBars(); return; }
   var d = o.dirty(), pend = d && pendingOf(o);
-  if (o.boxId) $(o.boxId).classList.toggle("dirty", d);
+  if (o.boxId) { $(o.boxId).classList.toggle("dirty", d); $(o.boxId).classList.toggle("unapplied", !!pend); }
   if (o.saveId) $(o.saveId).disabled = !pend || !!o.saving;
   $(o.cancelId).disabled = !d || !!o.saving;
   var st = $(o.statusId);
@@ -829,6 +829,32 @@ function setupFolds() {
   });
 }
 setupFolds();
+// Each game box folds on its heading too (LOGIC-RULES GAME-7). Every box starts open; each browser remembers what was
+// folded (one setting per kind of box, for every game). A folded box shows just its heading; Apply, Undo and the
+// message wait until it's unfolded, and the heading says "Changes not applied yet" or "Unsaved changes".
+function setupGameFolds() {
+  var saved = foldState();
+  ["gm-time-box", "gm-draws-panel", "gm-win-panel", "gm-pot-panel"].forEach(function (id) {
+    var box = $(id), head = box.querySelector(".box-head"), h = head.querySelector("h3");
+    box.classList.add("foldable"); head.classList.add("fold-head");
+    h.setAttribute("role", "button"); h.tabIndex = 0;
+    var set = function (o, animate) {
+      box.classList.toggle("folded", !o); h.setAttribute("aria-expanded", String(o));
+      // Unfolding slides the contents in once (MOTION-RULES rule 7): the class comes off when it ends, so the box
+      // showing again later (the pot and ticket boxes hide on other games) can't replay it.
+      if (o && animate && canMove()) [].forEach.call(box.children, function (c) {
+        if (c === head) return;
+        replayClass(c, "panel-in");
+        c.addEventListener("animationend", function f() { c.classList.remove("panel-in"); c.removeEventListener("animationend", f); });
+      });
+    };
+    var toggle = function () { var o = box.classList.contains("folded"); set(o, true); var st = foldState(); st[id] = o; try { localStorage.setItem(FOLD_KEY, JSON.stringify(st)); } catch (e) {} };
+    h.addEventListener("click", toggle);
+    h.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+    set(saved[id] != null ? saved[id] : true, false);
+  });
+}
+setupGameFolds();
 function renderAdmin() { fillTitleInputs(); renderFilterRows(); renderVenueRows(); renderActList(); }
 
 // ---------- Admin: Activities (an accordion: LOGIC-RULES ADMIN-3) ----------
@@ -2242,7 +2268,7 @@ function findAgain(tap) {
 }
 function screenKey() { var h = location.hash; return h && h !== "#" ? h : "#"; }
 // Things that follow their own rules, or sit in pinned bars that don't scroll with the page.
-var OWN_PLACE = "[data-moves], .topbar, .page-bar, .save-bar, .leave-bar, .fp-link, #rs-tl, #rs-list, #rs-away, .sheet";
+var OWN_PLACE = "[data-moves], .topbar, .page-bar, .save-bar, .leave-bar, .fp-link, #rs-tl, #rs-list, #rs-away, .sheet, .gm-aside";
 // Same screen: after any tap, whatever was tapped stays at the same place on screen, the page is never allowed to get
 // shorter than where you are, and if the focus fell back to the page it returns to the tapped thing (or, if that turned
 // itself off, its box).

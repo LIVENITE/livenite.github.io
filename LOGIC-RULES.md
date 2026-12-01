@@ -245,7 +245,7 @@ See Known limit L1.
 Draws pages have no winners panel.
 *Code:* `renderDetail()`, `renderTickets()`.
 
-**DRAW-10. Guide.** Draws and 50/50 game screens show a step guide. The highlighted step:
+**DRAW-10. Guide.** Draws and 50/50 game screens show a step guide ("How this draw works" / "How the 50/50 works"). It starts folded; tapping its heading (▸ / ▾ before the words) opens it, and it stays as left while switching games. The highlighted step:
 - **Draws:**
   - `resultsFinal` → "All tickets drawn";
   - `upcoming` → "Before";
@@ -317,6 +317,21 @@ It shows the 50/50's name, the pot, and "m:ss" / "Hh MM" until the start, then "
 - Maximum 50 winners.
 
 *Code:* `winArea`. *Check:* `emu-two-phones-offline` (two phones).
+
+**GAME-6. Layout** (from the "Game Screen Layout" mock-up, Dec 1).
+- **What guests see now:** on a laptop (1100 px and wider), the guest card and "See the game page" sit in a column on the right that stays in view while scrolling. Narrower, a compact card sits under the name, beside "See the game page". The card shows saved data only.
+- **Boxes:** Start and end time sits beside Winners only when each can be at least 600 px wide; otherwise they stack, full width.
+- **Apply and Undo** sit in each box's top right corner, beside its heading (under it on a phone, where they wrap). The box's message sits under the heading, in space kept for it.
+
+*Code:* `index.html` (`#view-gm`, `.gm-aside`, `.box-head`), `cards.css`. *Check:* `preview-game-layout`.
+
+**GAME-7. Boxes fold.** Start and end time, 50/50 pot, Winning tickets and Winners each fold on their heading (▸ / ▾), like the Admin panels (ADMIN-1).
+- Every box starts open. Each browser remembers which ones were folded: one setting per kind of box, for every game.
+- A folded box shows only its heading; Apply, Undo and the message hide. Folding never loses changes, so it's allowed while a box has changes.
+- A folded box with changes says so on its heading: **"Changes not applied yet"** while any change hasn't been applied; **"Unsaved changes"** once everything is applied but not saved. Undo, Cancel or Save all remove the label.
+- The heading doesn't move when the box folds or the label appears (NAV-1).
+
+*Code:* `setupGameFolds()`, `markArea()` (`unapplied`), `cards.css`. *Check:* `preview-game-layout`.
 
 ---
 
@@ -447,7 +462,7 @@ The database checks EVT-3 against the event times after the save.
 ## NAV: You keep your place (MOTION-RULES rule 9)
 
 **NAV-1. Same screen.** After any tap, whatever was tapped stays at the same place on screen: if something above it grew or shrank (a note wrapping, prize rows added, a panel folding), the page shifts by the same amount. Before a tap's work runs, the page is made at least as tall as where you are, so it can never get too short to stay put (the reserve is dropped when you change screens). If the focus fell back to the page (the tapped thing was redrawn, or turned itself off), it goes back to the tapped thing, its replacement, or its box, without scrolling. A redrawn thing is re-found inside its own row or box (so a menu button with the same link is never mistaken for a card), by its id, link or label, or else by its words (ignoring fold arrows), counting which of several same-word buttons it was (the run sheet's Start and End −5 / +5 / +10 also carry `data-nudge` labels). If the tapped thing is gone for good (say, the winner it removed), the focus goes to the nearest box still on screen. Checked right after the tap and again once ¼-second slides and folds have finished, unless you've scrolled in between.
-- Not covered (they follow their own rules): pinned bars (header, save bars, the unsaved-changes bar, the floating 50/50 badge), the run sheet's timeline and lists (which follow moved items, MOTION-RULES rule 6), and anything marked as an exception (`data-moves`: Add activity).
+- Not covered (they follow their own rules): pinned bars (header, save bars, the unsaved-changes bar, the floating 50/50 badge), the game screen's guest card column (it stays in view on a laptop: GAME-6), the run sheet's timeline and lists (which follow moved items, MOTION-RULES rule 6), and anything marked as an exception (`data-moves`: Add activity).
 
 **NAV-2. Changing screens.** A new screen starts at the top. Going back to the screen you came from (the Back button, a "← Back…" link, or the menu link to it) returns to the thing you tapped to leave, at the same place on screen; if it's gone, to the same scroll position. Screens are remembered as a trail for the visit; a reload starts fresh.
 
@@ -631,3 +646,4 @@ How screens respond to taps, following MOTION-RULES.md. Rule numbers in brackets
 - **2026-11-30:** New NAV section (NAV-1, NAV-2) for MOTION-RULES rule 9: one shared behaviour keeps the tapped thing in place on every screen, and going back to any screen returns to where you were. LINEUP-6 is now its home page case. Fixed: folding Admin panels, the run sheet's event-times Apply, the Draws screen's time and add-prize buttons, and going back between the Settings and Run sheet tabs.
 - **2026-11-30:** NAV-1: tapped things are re-found inside their own row or box, by their words if redrawn; a removed thing hands the focus to its box. Fixed: going back to Draws and 50/50 cards, the run sheet's side panel buttons, removing prizes and winners.
 - **2026-11-30:** NAV-1: the run sheet side panel's End −5 / +5 / +10 now stay put (they were mistaken for the Start buttons with the same words).
+- **2026-12-01:** New GAME-6 (game screen layout) and GAME-7 (game boxes fold, with "Changes not applied yet" and "Unsaved changes" labels), from the "Game Screen Layout" mock-up. DRAW-10: the guide starts folded, arrow before its heading. NAV-1: the guest card column is not covered.

@@ -82,8 +82,14 @@
     <h2 id="gm-title"></h2>
     <p class="meta" id="gm-who" style="margin:6px 0 0"></p>
   </div>
+  <!-- What guests see: a column on the right on a laptop (stays in view), a compact card under the name on a phone. -->
+  <div class="gm-aside">
+    <span class="lbl">What guests see now</span>
+    <div id="gm-card"></div>
+    <a class="btn ghost" id="gm-page" href="#" style="align-self:flex-start">See the game page</a>
+  </div>
   <section class="panel guide" id="gm-guide" hidden aria-labelledby="gm-guide-title">
-    <details open>
+    <details>
       <summary><h3 id="gm-guide-title">How this draw works</h3></summary>
       <p class="meta" id="gm-guide-intro" style="margin:8px 0 0"></p>
       <ol class="guide-steps" id="gm-guide-steps"></ol>
@@ -91,7 +97,8 @@
   </section>
   <div class="gm-grid">
     <section class="panel" id="gm-time-box" aria-labelledby="gm-time-title">
-      <h3 id="gm-time-title">Start and end time</h3>
+      <div class="box-head"><h3 id="gm-time-title">Start and end time</h3><div class="form-actions area-actions box-acts"><button type="button" class="btn" id="gm-time-save">Apply</button><button type="button" class="btn ghost" id="gm-time-cancel">Undo</button></div></div>
+      <div class="box-status"><span class="status" id="gm-time-status" role="status"></span></div>
       <div class="facts-2">
         <div><div class="lbl">Start</div><div class="gm-end" id="gm-start"></div><div class="meta gm-note unseen" id="gm-start-was"></div></div>
         <div><div class="lbl">End</div><div class="gm-end" id="gm-end"></div><div class="meta gm-note unseen" id="gm-was"></div></div>
@@ -108,19 +115,19 @@
         <div class="field"><label for="gm-set">Or set the end time</label><input id="gm-set" type="time"></div>
         <button type="submit" class="btn ghost">Set</button>
       </form>
-      <div class="form-actions area-actions"><button type="button" class="btn" id="gm-time-save">Apply</button><button type="button" class="btn ghost" id="gm-time-cancel">Undo</button><span class="status" id="gm-time-status" role="status"></span></div>
     </section>
     <section class="panel" id="gm-pot-panel" hidden aria-labelledby="gm-pot-title">
-      <h3 id="gm-pot-title">50/50 pot</h3>
+      <div class="box-head"><h3 id="gm-pot-title">50/50 pot</h3><div class="form-actions area-actions box-acts"><button type="submit" class="btn" id="gm-pot-save" form="gm-pot-form">Apply</button><button type="button" class="btn ghost" id="gm-pot-cancel">Undo</button></div></div>
+      <div class="box-status"><span class="status" id="gm-pot-status" role="status"></span></div>
       <div><div class="gm-end" id="gm-pot-now" style="color:var(--bulb)"></div><div class="meta" id="gm-pot-updated"></div></div>
       <form class="editor-form" id="gm-pot-form" autocomplete="off">
         <div class="field"><label for="gm-pot-amt">Pot amount ($)</label><input id="gm-pot-amt" type="text" inputmode="decimal" placeholder="1,240"></div>
         <div class="field"><label for="gm-ticket">Ticket price</label><input id="gm-ticket" maxlength="40" placeholder="e.g. $5 each or 3 for $10"></div>
-        <div class="form-actions area-actions"><button type="submit" class="btn" id="gm-pot-save">Apply</button><button type="button" class="btn ghost" id="gm-pot-cancel">Undo</button><span class="status" id="gm-pot-status" role="status"></span></div>
       </form>
     </section>
     <section class="panel" id="gm-draws-panel" hidden aria-labelledby="gm-draws-title" style="grid-column: 1 / -1">
-      <h3 id="gm-draws-title">Winning tickets</h3>
+      <div class="box-head"><h3 id="gm-draws-title">Winning tickets</h3><div class="form-actions area-actions box-acts"><button type="button" class="btn" id="gm-draws-save">Apply</button><button type="button" class="btn ghost" id="gm-draws-cancel">Undo</button></div></div>
+      <div class="box-status"><span class="status" id="gm-draws-status" role="status"></span></div>
       <label class="check"><input type="checkbox" id="gm-final"> All tickets drawn: end the draw and show SEARCH DRAW RESULTS on the card (takes effect after Apply and Save all)</label>
       <p class="meta" id="gm-draws-count" style="margin:0"></p>
       <p class="meta" style="margin:0;font-size:14px">Go down the list and type each winning ticket number, then press Apply and Save all. The label defaults to the prize number; type over it to name the prize (e.g. "Gift basket"). Ticking Claimed saves straight away.</p>
@@ -129,21 +136,18 @@
         <button type="button" class="btn ghost" id="gm-add-slot">Add another prize</button>
         <button type="button" class="btn ghost" id="gm-add-5">Add 5 more</button>
       </div>
-      <div class="form-actions area-actions"><button type="button" class="btn" id="gm-draws-save">Apply</button><button type="button" class="btn ghost" id="gm-draws-cancel">Undo</button><span class="status" id="gm-draws-status" role="status"></span></div>
     </section>
     <section class="panel" id="gm-win-panel" aria-labelledby="gm-win-title">
-      <h3 id="gm-win-title">Winners</h3>
+      <div class="box-head"><h3 id="gm-win-title">Winners</h3><div class="form-actions area-actions box-acts"><button type="button" class="btn" id="gm-win-save">Apply</button><button type="button" class="btn ghost" id="gm-win-cancel">Undo</button></div></div>
+      <div class="box-status"><span class="status" id="gm-win-status" role="status"></span></div>
       <form class="inline-form" id="gm-win-form" autocomplete="off">
         <div class="field"><label for="gm-win-name">Winner's name</label><input id="gm-win-name" maxlength="60" placeholder="e.g. Sam K. or Table 6"></div>
         <div class="field" id="gm-ticketno-field" hidden><label for="gm-ticketno">Winning ticket number</label><input id="gm-ticketno" maxlength="12" inputmode="numeric" placeholder="e.g. 004217"></div>
         <button type="submit" class="btn ghost">Add to list</button>
       </form>
       <ol class="win-list" id="gm-win-list"></ol>
-      <div class="form-actions area-actions"><button type="button" class="btn" id="gm-win-save">Apply</button><button type="button" class="btn ghost" id="gm-win-cancel">Undo</button><span class="status" id="gm-win-status" role="status"></span></div>
     </section>
   </div>
-  <div id="gm-card" style="max-width:420px"></div>
-  <a class="btn ghost" id="gm-page" href="#" style="align-self:flex-start">See the game page</a>
   <div class="save-bar page-bar" id="gm-savebar" role="region" aria-label="Save all changes on this screen"></div>
 </main>
 

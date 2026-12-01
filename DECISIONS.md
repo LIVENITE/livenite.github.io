@@ -245,6 +245,14 @@ Dates before November 2 are approximate: those decisions were made in conversati
 - Nov 30: coming back to the home page from an activity (by any way back) returns to the card that was opened, at the same place on screen, rather than the exact scroll position, because the line-up reorders during the night.
 - Nov 30: "Add another prize" and "Add 5 more" stay in place when they add rows (the new rows appear above them and the page shifts), so they can be tapped again without hunting; chosen over making them exceptions.
 
+**Game screen layout** (Dec 1, 2026)
+- The guest card moved from the bottom of the game screen: on a laptop, into a column on the right that stays in view while scrolling ("What guests see now"); on a phone, a compact card under the name. It still shows saved data only, as before.
+- "How this draw works" (and "How the 50/50 works") starts folded, with its ▸ / ▾ arrow before the words like every other folding heading.
+- Start and end time sits beside Winners only when both have room (each at least 600 px wide), so it scales properly on large screens.
+- Apply and Undo moved to the top right corner of Start and end time, 50/50 pot, Winning tickets and Winners. Winning tickets keeps Apply at the top only for now (a second Apply at the bottom, or a heading that stays in view, were offered and not chosen yet).
+- The four boxes fold on their headings like the Admin panels, all starting open, remembered per browser for every game. They can fold while they have changes, because folding loses nothing. A folded box says "Changes not applied yet" (any change not applied) or "Unsaved changes" (all applied, not saved), instead of "Unsaved changes" for both; not stopping the fold was chosen because a tap that does nothing feels broken, and Save all already refuses until changes are applied or undone. Activities still asks before folding, because folding an activity throws its editor away. Admin panels will get the same two labels and the corner buttons separately (see TODO).
+- Settled from the "Game Screen Layout" mock-up.
+
 **Build mock-ups as approved; never resolve a conflict silently** (Nov 29, 2026)
 - When building from a mock-up the user approved, match it exactly: placement, wording, behaviour and look.
 - If any part can't be built as shown (it clashes with how the real site works, an existing rule, or another decision), stop before building that part. Explain the conflict in plain language, give the options with trade-offs and a recommendation, and wait for the user's choice. Don't pick an alternative and mention it afterwards.

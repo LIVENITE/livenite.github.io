@@ -12,7 +12,8 @@ Automated checks that click through the site in a real browser and test the data
 | `preview-startnow.test.mjs` | Game screen Start now | browser |
 | `preview-wname.test.mjs` | Draws winner's name and ticket search | browser |
 | `preview-sofar.test.mjs` | "Results so far" / "Results soon" / SEARCH DRAW RESULTS | browser |
-| `preview-guide.test.mjs` | The step guide on Draws and 50/50 game screens | browser |
+| `preview-guide.test.mjs` | The step guide on Draws and 50/50 game screens (starts folded, opens on its heading) | browser |
+| `preview-game-layout.test.mjs` | Game screen layout (GAME-6, GAME-7): the guest card column on a laptop (stays in view) and compact card on a phone; the guide starts folded with its arrow before the words; Apply and Undo in each box's top right corner; every box folds on its heading without moving it and unfolds to the same size; "Changes not applied yet" / "Unsaved changes" on folded boxes; folds remembered across games and reloads | browser |
 | `preview-motion.test.mjs` | MOTION-RULES.md checklist: press-in, hover, selected look, glow where you were working, slides, quick taps all counting, errors shaking, reduce motion, cards glowing as they go LIVE | browser |
 | `preview-pinned.test.mjs` | Nothing pinned to the screen (save bars, the unsaved-changes bar, the floating 50/50 badge) is covered, on every screen, at the top and very bottom of the page, on laptop and phone. Checks several points on each button, not just the centre | browser |
 | `preview-menu-filters.test.mjs` | The menu builds itself (Tonight, 50/50, Draws), the 5–14 character menu text is required, Apply updates the editor's menu preview (keeping the editor open) and Save all the guests' menu, menu settings sit under Graphic, three Draws fold into Draws ▾; home page filters: fixed order, empty ones hide, Game Results, back to All, Admin rename/hide with Apply and Save all, phone wrapping | browser |

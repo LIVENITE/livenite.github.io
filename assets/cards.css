@@ -316,9 +316,46 @@ body:has(#view-admin:not([hidden])) .leave-bar, body:has(#view-gm:not([hidden]))
 /* Draw guide on the game screen: the steps, with the one happening now highlighted. */
 .guide summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; }
 .guide summary::-webkit-details-marker { display: none; }
-.guide summary::after { content: "▾"; color: var(--muted); }
-.guide details:not([open]) summary::after { content: "▸"; }
+/* The guide's arrow sits before its heading, like the Admin panels and the game boxes. It starts folded. */
+.guide summary h3::before { content: "▾ "; color: var(--muted); font-size: 0.7em; vertical-align: middle; }
+.guide details:not([open]) summary h3::before { content: "▸ "; }
 .guide summary h3 { margin: 0; }
+/* ---- Game screen layout (approved mock-up, Dec 1) ---- */
+/* What guests see: a column on the right on a laptop that stays in view as you scroll; on a phone, a compact card
+   under the name beside "See the game page". */
+.gm-aside { display: flex; flex-direction: column; gap: 12px; }
+/* Start and end time sits beside Winners only when each box can be at least 600 px wide; otherwise they stack and
+   each uses the full width (so Start and End stay side by side and the buttons stay on one row). */
+#view-gm .gm-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 600px), 1fr)); }
+@media (min-width: 1100px) {
+  #view-gm { display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: var(--gap); row-gap: var(--gap); align-items: start; max-width: 1700px; }
+  #view-gm > * { grid-column: 1; }
+  #view-gm > .gm-aside { grid-column: 2; grid-row: 1 / span 20; position: sticky; top: 100px; }
+  #view-gm > .save-bar { grid-column: 1 / -1; }
+}
+@media (max-width: 1099px) {
+  .gm-aside { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .gm-aside .lbl { flex-basis: 100%; }
+  .gm-aside #gm-page { white-space: nowrap; }
+  .gm-aside #gm-card { width: 150px; flex: none; }
+  .gm-aside #gm-card .card { min-height: 0; aspect-ratio: 4 / 3; padding: 9px; gap: 2px; border-width: 2px; border-radius: 12px; }
+  .gm-aside #gm-card .card .c-title { font-size: min(var(--title-scale, 12cqi), var(--fit, 99cqi)); }
+  .gm-aside #gm-card .c-tag, .gm-aside #gm-card .c-foot, .gm-aside #gm-card .c-venue, .gm-aside #gm-card .c-winners, .gm-aside #gm-card .c-drawtime { display: none; }
+  .gm-aside #gm-card .c-top { font-size: 10px; }
+  .gm-aside #gm-card .pot-amt { font-size: 16cqi; margin-top: 0; }
+}
+/* Each game box: Apply and Undo in the top right corner beside the heading; the box's message sits under the
+   heading, in space kept for it (MOTION-RULES rule 9). */
+.box-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+/* The heading's first line is as tall as the buttons beside it, so hiding them when the box folds doesn't move it
+   (rule 9), and a label wrapping onto a second line on a phone only grows it downward. A full-size target to tap. */
+.box-head h3 { margin: 0; min-height: 48px; padding-block: max(0px, calc((48px - 1lh) / 2)); box-sizing: border-box; }
+.box-head .box-acts { margin: 0; display: flex; gap: 8px; flex-wrap: nowrap; }
+.box-status { min-height: 1.45em; margin-top: -4px; }
+/* A folded game box says which kind of change it holds (LOGIC-RULES GAME-7): changes not applied yet come first;
+   once everything is applied, "Unsaved changes" until Save all. The label stays in one piece. */
+#view-gm .panel.foldable.folded.dirty.unapplied > .fold-head h3::after { content: "Changes not applied yet"; }
+#view-gm .panel.foldable.folded.dirty > .fold-head h3::after { display: inline-block; white-space: nowrap; }
 .guide-steps { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; counter-reset: step; }
 .guide-steps li { counter-increment: step; display: grid; grid-template-columns: 30px 1fr; gap: 2px 10px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--night); }
 .guide-steps li::before { content: counter(step); grid-row: span 2; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--stage-2); color: var(--muted); font-weight: 700; font-size: 14px; }
