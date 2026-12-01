@@ -19,6 +19,10 @@
   Already found (to include in that list):
   - **Undo works differently in two places** (found Dec 1). On a game box (Start and end time, 50/50 pot, Winners, Winning tickets), Undo drops every change in the box at once, including ones already applied. In Activities, Undo has two steps: first it drops the edits not yet applied, then the applied ones. Decide which way both should work.
 
+- **Admin panels: match the game boxes** (asked Dec 1; mock-up first). Title section, Filters and Venues:
+  1. Move Apply and Undo to the top right corner of each panel, beside its heading, with the panel's message under the heading (as on the game screen mock-up).
+  2. When a panel is folded, its heading says "Changes not applied yet" while it has changes not yet applied, and "Unsaved changes" once everything is applied but not saved (today it says "Unsaved changes" for both).
+
 - **Small fix: an open activity editor's slide-in can replay** (low priority). If someone else changes an activity's start time while an editor is open (another admin, or a game manager's "Start now"), the Activities list re-sorts and the open editor briefly fades and slides in again. Nothing is lost. Fix: once an editor has slid in, it drops the animation (`panelIn` removes `panel-in` when it ends), so moving it can't replay it. Add a check that fails before the fix (MOTION-RULES rule 7).
 
 - **Game manager logins.** Each game manager gets their own email login and can only update the games an admin assigns to them (end time, winners, ticket lists). Today only admins (the `managers` list) can log in and run every game screen.
