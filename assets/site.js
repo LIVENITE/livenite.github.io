@@ -1505,7 +1505,7 @@ function renderSlots(a, force) {
     var cl = el("label", "check"); var cb = el("input"); cb.type = "checkbox"; cb.checked = !!(saved && saved.claimed);
     var note = el("span", "tick-saved"), kept = r.orig != null && claimNotes[a.id + ":" + r.orig];
     if (kept) { note.textContent = kept.text; note.classList.toggle("bad", kept.bad); }
-    if (r.orig == null) { cb.disabled = true; cl.title = "Save the list first, then tick Claimed"; }
+    if (r.orig == null) { cb.disabled = true; cl.title = "Apply and Save all first, then tick Claimed"; }
     else {
       cb.setAttribute("data-orig", r.orig);
       cb.addEventListener("change", function () { li.classList.toggle("claimed", cb.checked); saveClaim(a, r.orig, cb.checked, cb); });
@@ -1546,7 +1546,7 @@ function renderGuide(a) {
       ["Drawing (" + s + " \u2013 " + e + ")", "Card shows a blinking DRAWING NOW.", "Type each winning ticket number (and the winner\u2019s name if you have it), then press Apply and Save all. Guests can search the saved tickets straight away."],
       ["All tickets drawn", "Card shows SEARCH DRAW RESULTS.", "Tick \u201cAll tickets drawn\u201d then press Apply and Save all. If the draw is still running, this ends it right away."],
       ["End time passed but not all drawn yet", "Card shows \u201cResults so far\u201d if any tickets are saved, otherwise \u201cResults soon\u201d.", "Keep entering tickets and saving. When you\u2019re done, tick \u201cAll tickets drawn\u201d, then Apply and Save all."],
-      ["Prizes collected (any time)", "The ticket is crossed off on the guest list.", "Tick Claimed when someone collects their prize. It saves the moment you tick it; no Save needed."]
+      ["Prizes collected (any time)", "The ticket is crossed off on the guest list.", "Tick Claimed when someone collects their prize. It saves the moment you tick it; no Apply or Save all needed."]
     ];
     at = a.resultsFinal ? 2 : st === "upcoming" ? 0 : st === "live" ? 1 : 3;
   } else {
