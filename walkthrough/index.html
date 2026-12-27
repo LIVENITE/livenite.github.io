@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LIVENITE Host Walkthrough</title>
+<meta name="claude:search" content="An animated, captioned walkthrough of the LIVENITE event site for hosts and game managers, about a minute and a half long. A pointer moves over real screenshots, zooming in on buttons, while captions explain the tonight page, Admin activities, the run sheet, game screens, winners, the 50/50 pot and winning tickets. Dark teal screens with bulb-yellow highlights; play, pause and jump between nine parts, like a short product tour video.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0b2a2e; --stage: #113a3f; --stage-2: #17484f; --line: #2b636a;
+    --text: #fff6e6; --muted: #a8d3cd; --bulb: #ffd23f; --onair: #ff7a3d; --aqua: #6ee7d3;
+    color-scheme: dark;
+  }
+  /* One dark look by design, whatever theme the viewer asks for. */
+  html, body, :root[data-theme] body { background: var(--night); color: var(--text); }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font: 400 17px/1.45 Barlow, system-ui, sans-serif;
+    background:
+      radial-gradient(1200px 500px at 15% -10%, rgba(110,231,211,.10), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, rgba(255,210,63,.08), transparent 60%),
+      var(--night);
+  }
+  .page { max-width: 1120px; margin: 0 auto; padding: 22px 18px 40px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 14px; }
+  .brand { font-family: Bungee, sans-serif; color: var(--bulb); font-size: 15px; letter-spacing: .04em; }
+  h1 { font-family: Bungee, sans-serif; font-weight: 400; font-size: clamp(22px, 4vw, 34px); line-height: 1.1; margin: 0; flex-basis: 100%; }
+  .sub { color: var(--muted); margin: 0; }
+
+  /* The screen */
+  .stage {
+    /* Short windows (a side panel) shrink the screen so the caption and buttons stay in view too. */
+    position: relative; width: 100%; max-width: max(320px, calc((100svh - var(--chrome, 330px)) * 16 / 9)); margin-inline: auto; aspect-ratio: 16 / 9; overflow: hidden;
+    border-radius: 16px; background: #071d20;
+    box-shadow: 0 0 0 1px var(--line), 0 18px 50px rgba(0,0,0,.45);
+  }
+  .cam { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; }
+  .cam img { position: absolute; inset: 0; width: 1280px; height: 720px; display: block; }
+  .ring {
+    position: absolute; border: 3px solid var(--bulb); border-radius: 14px; pointer-events: none;
+    box-shadow: 0 0 0 4px rgba(255,210,63,.18), 0 0 26px rgba(255,210,63,.45);
+  }
+  .tap { position: absolute; width: 70px; height: 70px; margin: -35px 0 0 -35px; border-radius: 50%;
+    border: 3px solid var(--bulb); background: rgba(255,210,63,.22); pointer-events: none; }
+  .ptr { position: absolute; width: 34px; height: 40px; pointer-events: none; transform-origin: 0 0; }
+  .ptr svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 3px 4px rgba(0,0,0,.55)); }
+
+  .over {
+    position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 4%;
+    background: radial-gradient(closest-side, rgba(11,42,46,.88), rgba(11,42,46,.96));
+    pointer-events: none;
+  }
+  .over .kick { font-family: Bungee, sans-serif; color: var(--bulb); font-size: clamp(12px, 2.2vw, 20px); letter-spacing: .08em; }
+  .over .big { font-family: Bungee, sans-serif; font-size: clamp(22px, 5.4vw, 56px); line-height: 1.05; margin: .25em 0 .3em; }
+  .over .small { color: var(--muted); font-size: clamp(13px, 2vw, 19px); }
+  .steps { display: flex; gap: clamp(8px, 2.4vw, 26px); justify-content: center; margin-top: 4%; }
+  .step { background: var(--stage); border: 2px solid var(--line); border-radius: 14px;
+    padding: clamp(8px, 1.8vw, 18px) clamp(10px, 2.4vw, 26px); min-width: 22%; }
+  .step b { display: block; font-family: "Barlow Condensed", sans-serif; color: var(--bulb); font-size: clamp(22px, 4.6vw, 48px); line-height: 1; }
+  .step span { font-weight: 600; font-size: clamp(12px, 2vw, 20px); }
+  .step small { display: block; color: var(--muted); font-size: clamp(10px, 1.5vw, 14px); }
+
+  .play-big {
+    position: absolute; inset: 0; margin: auto; width: 96px; height: 96px; border-radius: 50%;
+    border: 0; background: var(--bulb); color: var(--night); cursor: pointer;
+    display: grid; place-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.45);
+  }
+  .play-big svg { width: 40px; height: 40px; margin-left: 6px; }
+  .play-big[hidden] { display: none; }
+
+  /* Caption and controls */
+  .cap {
+    min-height: 3.2em; margin: 16px 2px 10px; font-size: clamp(18px, 2.4vw, 23px); font-weight: 500; line-height: 1.35;
+  }
+  .cap .who { display: block; font-family: "Barlow Condensed", sans-serif; font-weight: 700; color: var(--aqua);
+    font-size: 15px; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 2px; }
+  .bar { position: relative; height: 6px; border-radius: 3px; background: var(--stage-2); overflow: hidden; }
+  .bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--bulb); }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 12px; }
+  .btn {
+    min-height: 44px; min-width: 44px; padding: 0 18px; border-radius: 999px; cursor: pointer;
+    font: 600 16px Barlow, sans-serif; color: var(--text); background: transparent; border: 2px solid var(--line);
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn.main { background: var(--bulb); border-color: var(--bulb); color: var(--night); }
+  .btn svg { width: 16px; height: 16px; }
+  .time { font-family: "Barlow Condensed", sans-serif; font-weight: 600; color: var(--muted); font-size: 17px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding: 0; list-style: none; }
+  .chips button {
+    min-height: 44px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+    font: 500 15px Barlow, sans-serif; color: var(--muted); background: var(--stage); border: 2px solid transparent;
+  }
+  .chips button[aria-current="step"] { color: var(--night); background: var(--aqua); font-weight: 700; }
+  .chips button.done { color: var(--text); }
+  .chips .n { font-family: "Barlow Condensed", sans-serif; font-weight: 700; margin-right: 2px; }
+  .rm { display: none; align-items: center; gap: 8px; color: var(--muted); font-size: 15px; min-height: 44px; cursor: pointer; }
+  .rm input { width: 20px; height: 20px; accent-color: var(--bulb); }
+  .has-rm .rm { display: inline-flex; }
+  .keys { color: var(--muted); font-size: 14px; margin: 14px 2px 0; }
+  :focus-visible { outline: 3px solid var(--aqua); outline-offset: 3px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  @media (max-height: 760px) and (min-width: 561px) {
+    :root { --chrome: 262px; }
+    .page { padding-top: 12px; }
+    header { margin-bottom: 10px; } h1 { flex-basis: auto; font-size: 24px; } .sub { display: none; }
+  }
+  @media (max-width: 560px) {
+    .page { padding: 14px 12px 30px; }
+    .play-big { width: 68px; height: 68px; } .play-big svg { width: 28px; height: 28px; }
+    .chips button { padding: 0 12px; font-size: 14px; }
+    .keys { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <span class="brand">LIVENITE</span>
+    <h1>Running the night</h1>
+    <p class="sub">A 1½-minute walkthrough for hosts and game managers. Real screens from the design preview, with sample data.</p>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="cam" id="cam" aria-hidden="true">
+      <img id="imgA" alt="">
+      <img id="imgB" alt="">
+      <div class="ring" id="ring"></div>
+      <div class="tap" id="tap"></div>
+      <div class="ptr" id="ptr"><svg viewBox="0 0 34 40" aria-hidden="true"><path d="M3 2 L3 32 L11 25 L16.5 37 L22 34.5 L16.5 23 L27 23 Z" fill="#fff6e6" stroke="#0b2a2e" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+    </div>
+    <div class="over" id="overTitle" aria-hidden="true">
+      <div>
+        <div class="kick">LIVENITE · FOR HOSTS AND GAME MANAGERS</div>
+        <div class="big">Running<br>the night</div>
+        <div class="small">Where things are, and how a change reaches guests.</div>
+      </div>
+    </div>
+    <div class="over" id="overRecap" aria-hidden="true">
+      <div>
+        <div class="kick">THE ONE THING TO REMEMBER</div>
+        <div class="steps">
+          <div class="step" id="st1"><b>1</b><span>Change it</span><small>in any box</small></div>
+          <div class="step" id="st2"><b>2</b><span>Apply</span><small>top corner of the box</small></div>
+          <div class="step" id="st3"><b>3</b><span>Save all</span><small>bar at the bottom</small></div>
+        </div>
+      </div>
+    </div>
+    <button class="play-big" id="playBig" type="button" aria-label="Play the walkthrough">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3 L21 12 L5 21 Z" fill="currentColor"/></svg>
+    </button>
+  </div>
+
+  <p class="cap" id="cap" aria-live="polite"><span class="who" id="who">Start</span><span id="capText">Press Play to start. It runs about a minute and a half, and you can pause or jump to any part.</span></p>
+  <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+  <div class="controls">
+    <button class="btn main" id="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M5 3 L21 12 L5 21 Z" fill="currentColor"/></svg><span id="playLbl">Play</span></button>
+    <button class="btn" id="prev" type="button" aria-label="Previous part"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 L7 12 L15 20" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
+    <button class="btn" id="next" type="button" aria-label="Next part"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 L17 12 L9 20" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
+    <span class="time" id="time">0:00 / 1:29</span>
+    <label class="rm"><input type="checkbox" id="anim"> Animate anyway (your device asks for less motion)</label>
+  </div>
+  <ol class="chips" id="chips" aria-label="Parts"></ol>
+  <p class="keys">Keys: Space to play or pause, left and right arrows to move between parts.</p>
+</div>
+
+<script>
+{
+  /* Where each thing sits on each screenshot, in 1280×720 page pixels.
+     capture.mjs rewrites this line when the screenshots are retaken. */
+  const SHOTS = /*SHOTS*/{"tonight":{"live":[78,457,193,40],"card":[45,154,787,374],"filters":[46,96,1187,44]},"activities":{"head":[115,96,1050,99],"apply":[850,121,87,48],"preview":[713,242,429,318],"saveall":[623,660,101,48]},"runsheet":{"late":[214,90,117,36],"now":[62,95,137,27],"timeline":[46,74,841,685]},"runsheet-late":{"late":[214,87,117,36],"side":[904,74,330,757],"by":[929,294,280,39],"moves":[929,374,280,130]},"game":{"startnow":[71,466,114,52],"plus5":[290,466,89,52],"apply":[666,219,87,48],"card":[894,131,340,318]},"game-changed":{"plus5":[290,466,89,52],"apply":[666,219,87,48],"end":[272,337,173,46]},"winners-typed":{"name":[71,268,642,48],"add":[724,268,124,48]},"winners-added":{"apply":[666,145,87,48],"list":[71,330,777,196]},"winners-applied":{"winhead":[71,602,267,48],"saveall":[611,660,101,48],"card":[894,131,340,318]},"winners-saved":{"card":[894,131,340,318],"winhead":[71,602,147,48],"bar":[0,646,1280,74]},"pot":{"amount":[71,345,382,48],"apply":[666,135,87,48],"card":[894,131,340,318],"amt":[925,248,278,53]},"pot-saved":{"card":[894,131,340,318],"amt":[925,248,278,53],"bar":[0,646,1280,74]},"tickets":{"ticket":[336,338,155,44],"add":[71,404,182,48]},"tickets-apply":{"apply":[666,125,87,48],"final":[75,240,17,22],"count":[71,292,777,27]}}/*END SHOTS*/;
+
+  /* The script. Times are seconds from the start of each part.
+     ptr / ring / zoom name a spot on the screenshot showing at that moment. */
+  const SCENES = [
+    { id: "intro", label: "Start", dur: 6, shot: "tonight", keys: [
+      { at: 0, over: "title", cap: "A quick tour of the screens you'll use on the night, and how a change gets to guests." },
+    ]},
+    { id: "tonight", label: "Tonight", dur: 9, shot: "tonight", keys: [
+      { at: 0, cap: "Guests open the site and see tonight's line-up. Each card shows what's happening right now." },
+      { at: 0.9, ptr: "live" }, { at: 1.6, ring: "live", zoom: ["live", 1.7] },
+      { at: 5, zoom: 1, ring: "filters", ptr: "filters",
+        cap: "The buttons along the top let guests jump to what's live, games, draws or results." },
+    ]},
+    { id: "activities", label: "Activities", dur: 10, shot: "activities", keys: [
+      { at: 0, cap: "In Admin, Activities lists every game and draw. Open one to change its name, time, place or host.", ring: "head", ptr: "head" },
+      { at: 3.6, ring: "preview", ptr: "preview", zoom: ["preview", 1.35],
+        cap: "The live preview shows the guest card as you type." },
+      { at: 6.8, zoom: 1, ring: "apply", ptr: "apply",
+        cap: "When it looks right, press Apply on that activity…" },
+      { at: 8.4, ring: "saveall", ptr: "saveall", cap: "…then Save all at the bottom to send it to guests." },
+    ]},
+    { id: "runsheet", label: "Run sheet", dur: 11, shot: "runsheet", keys: [
+      { at: 0, cap: "The run sheet lays out the night venue by venue, with a red line for right now.", ring: "now", ptr: "now" },
+      { at: 3.6, ptr: "late", ring: "late", cap: "Running late? Tap Running late…" },
+      { at: 4.6, tap: 1 }, { at: 4.9, shot: "runsheet-late" },
+      { at: 5.3, ring: "by", ptr: "by", zoom: ["moves", 1.5],
+        cap: "…choose how long, and check what will move. Anything live or finished stays put." },
+      { at: 7.4, ring: "moves", ptr: "moves", cap: "Then Add to changes and Save all. Nothing moves for guests before that." },
+    ]},
+    { id: "game", label: "Game screen", dur: 12, shot: "game", keys: [
+      { at: 0, cap: "Each game has its own screen. The card on the right is what guests see right now.", ring: "card", ptr: "card" },
+      { at: 3.4, ring: null, ptr: "plus5", zoom: ["plus5", 1.5],
+        cap: "Start it, end it, or add a few minutes." },
+      { at: 4.8, tap: 1 }, { at: 5.1, shot: "game-changed" },
+      { at: 5.6, ring: "end", ptr: "end", zoom: ["end", 1.5], cap: "The new time is shown, with the saved time under it." },
+      { at: 8.4, zoom: 1, ring: "apply", ptr: "apply",
+        cap: "Nothing changes for guests until you press Apply, in the top corner of the box, and then Save all." },
+    ]},
+    { id: "winners", label: "Winners", dur: 14, shot: "winners-typed", keys: [
+      { at: 0, cap: "Winners works the same way. Type a name and press Add to list.", ring: "name", ptr: "add" },
+      { at: 2.4, tap: 1 }, { at: 2.7, shot: "winners-added" },
+      { at: 3.0, ring: "list", ptr: "list", cap: "The new winner is marked new until you Apply it." },
+      { at: 5.4, ring: "apply", ptr: "apply" }, { at: 6.3, tap: 1 }, { at: 6.6, shot: "winners-applied" },
+      { at: 7.0, ring: "winhead", ptr: "winhead", zoom: ["winhead", 1.6],
+        cap: "Fold a box away and its heading still says what's waiting: here, Unsaved changes." },
+      { at: 10.0, zoom: 1, ring: "saveall", ptr: "saveall", cap: "Save all sends it to every guest's screen." },
+      { at: 11.2, tap: 1 }, { at: 11.5, shot: "winners-saved" },
+      { at: 11.8, ring: "bar", cap: "Done. The bar at the bottom confirms it." },
+    ]},
+    { id: "pot", label: "50/50 pot", dur: 9, shot: "pot", keys: [
+      { at: 0, cap: "On the 50/50 screen, type the new pot amount.", ring: "amount", ptr: "amount" },
+      { at: 2.6, ring: "apply", ptr: "apply", cap: "Apply, then Save all…" },
+      { at: 3.6, tap: 1 }, { at: 3.9, shot: "pot-saved" },
+      { at: 4.3, ring: "amt", ptr: "amt", zoom: ["amt", 1.5], cap: "…and the guest card shows the new pot." },
+    ]},
+    { id: "tickets", label: "Winning tickets", dur: 10, shot: "tickets", keys: [
+      { at: 0, cap: "For draws like the Penny Raffle, add a prize and type its winning ticket number.", ring: "ticket", ptr: "ticket", zoom: ["ticket", 1.4] },
+      { at: 4.4, zoom: 1, shot: "tickets-apply" },
+      { at: 4.8, ring: "apply", ptr: "apply",
+        cap: "Then Apply and Save all, as always. One exception: ticking Claimed saves straight away." },
+    ]},
+    { id: "recap", label: "Recap", dur: 8, shot: "winners-saved", keys: [
+      { at: 0, over: "recap", cap: "Change it, Apply it, Save all. Most changes wait for Save all, so you can check before guests see them." },
+    ]},
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const stage = $("stage"), cam = $("cam"), imgs = [$("imgA"), $("imgB")];
+  const ring = $("ring"), tap = $("tap"), ptr = $("ptr");
+  const overs = { title: $("overTitle"), recap: $("overRecap") };
+  const W = 1280, H = 720, FADE = 0.45;
+  const TOTAL = SCENES.reduce((a, s) => a + s.dur, 0);
+  let starts = [], acc = 0;
+  for (const s of SCENES) { starts.push(acc); acc += s.dur; }
+
+  const mq = matchMedia("(prefers-reduced-motion: reduce)");
+  const still = () => mq.matches && !$("anim").checked;
+  const sync = () => document.body.classList.toggle("has-rm", mq.matches);
+  sync(); mq.addEventListener?.("change", () => { sync(); draw(); });
+
+  // Preload every picture so swaps never flash.
+  for (const k of Object.keys(SHOTS)) { const i = new Image(); i.src = "shots/" + k + ".jpg"; }
+
+  const ease = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const spot = (shot, name) => {
+    const r = SHOTS[shot] && SHOTS[shot][name];
+    if (!r) { console.warn("missing spot", shot, name); return null; }
+    return r;
+  };
+  const mid = (r) => [r[0] + r[2] / 2, r[1] + r[3] / 2];
+
+  // Work out everything on screen at time t (seconds into part i).
+  function stateAt(i, t) {
+    const sc = SCENES[i], calm = still();
+    let shot = sc.shot, prevShot = i > 0 ? lastShot(i - 1) : null, fadeAt = 0;
+    let camSeg = { from: [1, W / 2, H / 2], to: [1, W / 2, H / 2], at: 0, dur: 0 };
+    let ptrSeg = null, ptrShown = -1, ringSeg = null, ringOn = null, tapAt = -9, cap = "", over = null, overAt = 0;
+    const val = (seg, tt) => {
+      if (!seg) return null;
+      const k = seg.dur ? ease((tt - seg.at) / seg.dur) : (tt >= seg.at ? 1 : 0);
+      return seg.from.map((f, n) => lerp(f, seg.to[n], k));
+    };
+    for (const k of sc.keys) {
+      if (k.at > t) break;
+      if (k.shot) { prevShot = shot; shot = k.shot; fadeAt = k.at; }
+      if (k.cap) cap = k.cap;
+      if (k.over) { over = k.over; overAt = k.at; }
+      if (k.tap) tapAt = k.at;
+      if (k.zoom !== undefined && !calm) {
+        let to = [1, W / 2, H / 2];
+        if (Array.isArray(k.zoom)) { const r = spot(shot, k.zoom[0]); if (r) { const [x, y] = mid(r); to = [k.zoom[1], x, y]; } }
+        camSeg = { from: val(camSeg, k.at), to, at: k.at, dur: 1.1 };
+      }
+      if (k.ptr) {
+        const r = spot(shot, k.ptr);
+        if (r) {
+          const p = mid(r);
+          if (!ptrSeg) { ptrSeg = { from: [p[0] + 60, p[1] + 90], to: p, at: k.at, dur: calm ? 0 : .7 }; ptrShown = k.at; }
+          else ptrSeg = { from: val(ptrSeg, k.at), to: p, at: k.at, dur: calm ? 0 : .8 };
+        }
+      }
+      if (k.ring !== undefined) {
+        if (k.ring === null) { ringOn = null; }
+        else {
+          const r = spot(shot, k.ring);
+          if (r) {
+            const pad = 7, to = [r[0] - pad, r[1] - pad, r[2] + pad * 2, r[3] + pad * 2];
+            const from = ringOn && ringSeg ? val(ringSeg, k.at) : to;
+            ringSeg = { from, to, at: k.at, dur: calm ? 0 : .6 }; ringOn = k.at;
+          }
+        }
+      }
+    }
+    return {
+      shot, prevShot, fade: clamp((t - fadeAt) / FADE, 0, 1),
+      cam: val(camSeg, t), ptr: val(ptrSeg, t), ptrIn: ptrShown < 0 ? 0 : clamp((t - ptrShown) / .3, 0, 1),
+      ring: ringOn === null ? null : val(ringSeg, t), ringIn: ringOn === null ? 0 : clamp((t - ringOn) / .3, 0, 1),
+      tap: calm ? -1 : t - tapAt, cap, over, overIn: over ? clamp((t - overAt) / .5, 0, 1) : 0, t, calm,
+    };
+  }
+  function lastShot(i) {
+    let s = SCENES[i].shot;
+    for (const k of SCENES[i].keys) if (k.shot) s = k.shot;
+    return s;
+  }
+
+  // Playback clock
+  let part = 0, tIn = 0, playing = false, last = 0, raf = 0, started = false, shownCap = null;
+
+  function draw() {
+    const st = stateAt(part, tIn);
+    const box = stage.clientWidth, base = box / W;
+    const [s, cx, cy] = st.cam;
+    const vw = W / s, vh = H / s;
+    const vx = clamp(cx - vw / 2, 0, W - vw), vy = clamp(cy - vh / 2, 0, H - vh);
+    cam.style.transform = `scale(${base * s}) translate(${-vx}px, ${-vy}px)`;
+
+    // Pictures: the one on top fades in over the one before.
+    const [top, under] = imgs;
+    const want = "shots/" + st.shot + ".jpg";
+    if (!top.src.endsWith(want)) top.src = want;
+    if (st.prevShot && st.fade < 1) {
+      const w2 = "shots/" + st.prevShot + ".jpg";
+      if (!under.src.endsWith(w2)) under.src = w2;
+      under.style.opacity = 1; top.style.opacity = st.fade;
+    } else { under.style.opacity = 0; top.style.opacity = 1; }
+    under.style.zIndex = 0; top.style.zIndex = 1;
+
+    // Highlight ring
+    if (st.ring) {
+      Object.assign(ring.style, { display: "block", left: st.ring[0] + "px", top: st.ring[1] + "px",
+        width: st.ring[2] + "px", height: st.ring[3] + "px", opacity: st.ringIn, borderWidth: (3 / s) + "px", zIndex: 2 });
+    } else ring.style.display = "none";
+
+    // Pointer and tap ripple
+    if (st.ptr && !st.over) {
+      const press = st.tap >= 0 && st.tap < .25 ? .85 : 1;
+      Object.assign(ptr.style, { display: "block", left: st.ptr[0] - 3 / s + "px", top: st.ptr[1] - 2 / s + "px",
+        transform: `scale(${press / s})`, opacity: st.ptrIn, zIndex: 4 });
+      if (st.tap >= 0 && st.tap < .7) {
+        const k = st.tap / .7;
+        Object.assign(tap.style, { display: "block", left: st.ptr[0] + "px", top: st.ptr[1] + "px",
+          transform: `scale(${(.4 + k) / s})`, opacity: 1 - k, zIndex: 3 });
+      } else tap.style.display = "none";
+    } else { ptr.style.display = "none"; tap.style.display = "none"; }
+
+    // Title and recap cards
+    for (const [name, el] of Object.entries(overs)) {
+      el.style.display = st.over === name ? "grid" : "none";
+      el.style.opacity = st.over === name ? st.overIn : 0;
+    }
+    if (st.over === "recap") {
+      ["st1", "st2", "st3"].forEach((id, n) => {
+        const k = st.calm ? (st.t >= .6 + n * 1.1 ? 1 : 0) : clamp((st.t - .6 - n * 1.1) / .5, 0, 1);
+        const el = $(id); el.style.opacity = k; el.style.transform = `translateY(${(1 - k) * 14}px)`;
+        el.style.borderColor = k > 0 && n === Math.min(2, Math.floor((st.t - .6) / 1.1)) ? "var(--bulb)" : "";
+      });
+    }
+
+    // Caption, progress, part buttons
+    if (started && st.cap !== shownCap) {
+      shownCap = st.cap;
+      $("who").textContent = (part + 1) + " of " + SCENES.length + " · " + SCENES[part].label;
+      $("capText").textContent = st.cap;
+    }
+    const done = starts[part] + tIn;
+    $("prog").style.width = (100 * done / TOTAL) + "%";
+    $("time").textContent = fmt(done) + " / " + fmt(TOTAL);
+    chipEls.forEach((c, n) => {
+      if (n === part) c.setAttribute("aria-current", "step"); else c.removeAttribute("aria-current");
+      c.classList.toggle("done", n < part);
+    });
+  }
+  const fmt = (x) => Math.floor(x / 60) + ":" + String(Math.floor(x % 60)).padStart(2, "0");
+
+  function tick(now) {
+    const dt = Math.min(.1, (now - last) / 1000); last = now;
+    if (playing) {
+      tIn += dt;
+      while (tIn >= SCENES[part].dur) {
+        if (part === SCENES.length - 1) { tIn = SCENES[part].dur; setPlaying(false); break; }
+        tIn -= SCENES[part].dur; part++;
+      }
+    }
+    draw();
+    if (playing) raf = requestAnimationFrame(tick);
+  }
+  function setPlaying(on) {
+    if (on && part === SCENES.length - 1 && tIn >= SCENES[part].dur) { part = 0; tIn = 0; }
+    playing = on; started = true;
+    $("playBig").hidden = true;
+    $("playLbl").textContent = on ? "Pause" : (part === SCENES.length - 1 && tIn >= SCENES[part].dur ? "Play again" : "Play");
+    $("playIcon").setAttribute("d", on ? "M6 4 H10 V20 H6 Z M14 4 H18 V20 H14 Z" : "M5 3 L21 12 L5 21 Z");
+    $("play").setAttribute("aria-label", on ? "Pause" : "Play");
+    cancelAnimationFrame(raf);
+    if (on) { last = performance.now(); raf = requestAnimationFrame(tick); } else draw();
+  }
+  function goPart(n) {
+    part = clamp(n, 0, SCENES.length - 1); tIn = 0; started = true; shownCap = null;
+    $("playBig").hidden = true;
+    if (!playing) draw();
+  }
+
+  // Part buttons
+  const chipEls = SCENES.map((s, n) => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.type = "button"; b.innerHTML = `<span class="n">${n + 1}</span> `; b.append(s.label);
+    b.addEventListener("click", () => goPart(n));
+    li.append(b); $("chips").append(li); return b;
+  });
+
+  $("play").addEventListener("click", () => setPlaying(!playing));
+  $("playBig").addEventListener("click", () => setPlaying(true));
+  $("prev").addEventListener("click", () => goPart(tIn > 1.5 ? part : part - 1));
+  $("next").addEventListener("click", () => goPart(part + 1));
+  $("anim").addEventListener("change", () => draw());
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("input, textarea, select")) return;
+    if (e.key === " " && !e.target.closest("button")) { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === "ArrowRight") goPart(part + 1);
+    else if (e.key === "ArrowLeft") goPart(tIn > 1.5 ? part : part - 1);
+  });
+  new ResizeObserver(() => { if (!playing) draw(); }).observe(stage);
+  document.addEventListener("visibilitychange", () => { if (document.hidden && playing) setPlaying(false); });
+  draw();
+}
+</script>
+</body>
+</html>
