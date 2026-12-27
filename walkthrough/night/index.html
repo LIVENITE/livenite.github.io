@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LIVENITE: A Night Out</title>
+<meta name="claude:search" content="A two-and-a-half-minute story of one party night on the LIVENITE website, seen from a guest's phone. A clock jumps from 6:55 to 10:34 p.m. while real phone screenshots change: games go from coming up to LIVE to finished to winners, the 50/50 pot meter climbs from $120 to $1,480, and a raffle ticket is checked. Big simple captions, dark teal and bulb yellow, play, pause and thirteen parts, like a time-lapse explainer.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0b2a2e; --stage: #113a3f; --stage-2: #17484f; --line: #2b636a;
+    --text: #fff6e6; --muted: #a8d3cd; --bulb: #ffd23f; --onair: #ff7a3d; --aqua: #6ee7d3;
+    color-scheme: dark;
+    --ph: min(80svh, 760px);
+  }
+  html, body, :root[data-theme] body { background: var(--night); color: var(--text); }
+  * { box-sizing: border-box; min-width: 0; }
+  body {
+    margin: 0; min-height: 100vh; overflow-x: clip;
+    font: 400 17px/1.45 Barlow, system-ui, sans-serif;
+    background:
+      radial-gradient(900px 500px at 10% -10%, rgba(110,231,211,.12), transparent 60%),
+      radial-gradient(800px 600px at 100% 100%, rgba(255,210,63,.10), transparent 60%),
+      var(--night);
+  }
+  .page {
+    max-width: 1140px; margin: 0 auto; padding: 18px 18px 34px;
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px 40px; align-items: center;
+  }
+  header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+  .brand { font-family: Bungee, sans-serif; color: var(--bulb); font-size: 15px; letter-spacing: .04em; }
+  h1 { font-family: Bungee, sans-serif; font-weight: 400; font-size: clamp(22px, 3.6vw, 32px); line-height: 1.1; margin: 0; }
+
+  /* The phone */
+  .phone {
+    position: relative; height: var(--ph); aspect-ratio: 390 / 844; border-radius: 44px; padding: 10px;
+    background: #061719; box-shadow: 0 0 0 2px var(--line), 0 24px 60px rgba(0,0,0,.5);
+  }
+  .stage { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 34px; background: #071d20; }
+  .cam { position: absolute; left: 0; top: 0; width: 390px; height: 844px; transform-origin: 0 0; }
+  .cam img { position: absolute; inset: 0; width: 390px; height: 844px; display: block; }
+  .ring { position: absolute; border: 3px solid var(--bulb); border-radius: 14px; pointer-events: none;
+    box-shadow: 0 0 0 4px rgba(255,210,63,.18), 0 0 22px rgba(255,210,63,.5); }
+  .tap { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%;
+    border: 3px solid var(--bulb); background: rgba(255,210,63,.25); pointer-events: none; }
+  .ptr { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; pointer-events: none;
+    background: rgba(255,246,230,.5); border: 3px solid rgba(255,246,230,.95); box-shadow: 0 0 0 2px rgba(11,42,46,.7), 0 3px 8px rgba(0,0,0,.45); }
+  .over { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 10%;
+    background: rgba(11,42,46,.94); pointer-events: none; }
+  .over .big { font-family: Bungee, sans-serif; font-size: clamp(18px, calc(var(--ph) * .04), 30px); line-height: 1.1; color: var(--bulb); margin-bottom: 14px; }
+  .life { display: grid; gap: 8px; }
+  .life div { background: var(--stage); border: 2px solid var(--line); border-radius: 14px; padding: 10px 8px;
+    font-weight: 700; font-size: clamp(15px, calc(var(--ph) * .028), 22px); }
+  .life div.on { border-color: var(--bulb); color: var(--bulb); }
+  .play-big { position: absolute; inset: 0; margin: auto; width: 88px; height: 88px; border-radius: 50%; border: 0;
+    background: var(--bulb); color: var(--night); cursor: pointer; display: grid; place-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  .play-big svg { width: 36px; height: 36px; margin-left: 6px; }
+  .play-big[hidden] { display: none; }
+
+  /* Beside the phone: the clock, the pot meter and the life of a game */
+  .side { display: flex; flex-direction: column; gap: 14px; }
+  .info { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
+  .box { background: var(--stage); border: 2px solid var(--line); border-radius: 16px; padding: 10px 16px; }
+  .k { display: block; font-family: "Barlow Condensed", sans-serif; font-weight: 700; color: var(--muted);
+    font-size: 14px; letter-spacing: .1em; text-transform: uppercase; }
+  .clock { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: clamp(30px, 4vw, 46px); line-height: 1; color: var(--text); white-space: nowrap; }
+  .pot-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .pot-amt { font-family: Bungee, sans-serif; color: var(--bulb); font-size: clamp(24px, 3.2vw, 36px); line-height: 1.05; }
+  .meter { height: 12px; border-radius: 6px; background: var(--night); margin-top: 8px; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, #e0a800, var(--bulb)); }
+  .strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+  .strip span { position: relative; text-align: center; padding: 9px 4px; border-radius: 12px; font-weight: 700; font-size: 15px;
+    background: var(--night); color: rgba(168,211,205,.55); border: 2px solid transparent; transition: background .3s, color .3s; }
+  .strip span.done { color: var(--aqua); border-color: rgba(110,231,211,.35); }
+  .strip span.on { background: var(--bulb); color: var(--night); }
+  .strip span.on.live { background: var(--onair); color: var(--night); }
+  .game { font-weight: 700; color: var(--text); text-transform: none; letter-spacing: 0; font-family: Barlow, sans-serif; font-size: 16px; }
+
+  .cap { margin: 0; min-height: 3.6em; font-size: clamp(22px, 3vw, 36px); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+  .who { font-family: "Barlow Condensed", sans-serif; font-weight: 700; color: var(--aqua); font-size: 16px; letter-spacing: .1em; text-transform: uppercase; }
+  .bar { position: relative; height: 6px; border-radius: 3px; background: var(--stage-2); overflow: hidden; }
+  .bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--bulb); }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+  .btn { min-height: 44px; min-width: 44px; padding: 0 18px; border-radius: 999px; cursor: pointer;
+    font: 600 16px Barlow, sans-serif; color: var(--text); background: transparent; border: 2px solid var(--line);
+    display: inline-flex; align-items: center; gap: 8px; }
+  .btn.main { background: var(--bulb); border-color: var(--bulb); color: var(--night); }
+  .btn svg { width: 16px; height: 16px; }
+  .time { font-family: "Barlow Condensed", sans-serif; font-weight: 600; color: var(--muted); font-size: 17px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .chips button { min-height: 44px; padding: 0 12px; border-radius: 999px; cursor: pointer;
+    font: 500 15px Barlow, sans-serif; color: var(--muted); background: var(--stage); border: 2px solid transparent; }
+  .chips button[aria-current="step"] { color: var(--night); background: var(--aqua); font-weight: 700; }
+  .chips button.done { color: var(--text); }
+  .chips .n { font-family: "Barlow Condensed", sans-serif; font-weight: 700; margin-right: 2px; }
+  .rm { display: none; align-items: center; gap: 8px; color: var(--muted); font-size: 15px; min-height: 44px; cursor: pointer; }
+  .rm input { width: 20px; height: 20px; accent-color: var(--bulb); }
+  .has-rm .rm { display: inline-flex; }
+  .note { color: var(--muted); font-size: 14px; margin: 0; }
+  :focus-visible { outline: 3px solid var(--aqua); outline-offset: 3px; }
+
+  @media (max-width: 760px) {
+    :root { --ph: min(calc(100svh - 370px), calc((100vw - 36px) * 844 / 390)); }
+    .page { grid-template-columns: minmax(0, 1fr); padding: 12px 12px 28px; gap: 12px; }
+    header h1 { font-size: 20px; }
+    .phone { justify-self: center; height: max(300px, var(--ph)); border-radius: 28px; padding: 6px; }
+    .stage { border-radius: 22px; }
+    .side { gap: 10px; }
+    .box { padding: 6px 12px; border-radius: 12px; }
+    .clock { font-size: 26px; } .pot-amt { font-size: 22px; } .meter { height: 8px; margin-top: 4px; }
+    .k { font-size: 12px; }
+    .strip span { font-size: 13px; padding: 6px 2px; }
+    .cap { min-height: 3.6em; font-size: clamp(19px, 5.2vw, 25px); }
+    .chips button { padding: 0 10px; font-size: 14px; }
+    .play-big { width: 70px; height: 70px; } .play-big svg { width: 28px; height: 28px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <span class="brand">LIVENITE</span>
+    <h1>A night out, on your phone</h1>
+  </header>
+
+  <div class="phone">
+    <div class="stage" id="stage">
+      <div class="cam" id="cam" aria-hidden="true">
+        <img id="imgA" alt="">
+        <img id="imgB" alt="">
+        <div class="ring" id="ring"></div>
+        <div class="tap" id="tap"></div>
+        <div class="ptr" id="ptr"></div>
+      </div>
+      <div class="over" id="overEnd" aria-hidden="true">
+        <div>
+          <div class="big">Every game goes like this</div>
+          <div class="life"><div id="l0">Coming up</div><div id="l1">LIVE</div><div id="l2">Finished</div><div id="l3">Winners</div></div>
+        </div>
+      </div>
+      <button class="play-big" id="playBig" type="button" aria-label="Play">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3 L21 12 L5 21 Z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="info" aria-hidden="true">
+      <div class="box"><span class="k">The time</span><span class="clock" id="clock">6:55 p.m.</span></div>
+      <div class="box">
+        <div class="pot-row"><span class="k">50/50 pot</span><span class="pot-amt" id="potAmt">$120</span></div>
+        <div class="meter"><i id="meter"></i></div>
+      </div>
+    </div>
+    <div class="box" aria-hidden="true">
+      <span class="k"><span class="game" id="game">PLINKO</span> <span id="gameVerb">is…</span></span>
+      <div class="strip" id="strip"><span>Coming up</span><span>LIVE</span><span>Finished</span><span>Winners</span></div>
+    </div>
+    <span class="who" id="who">About 2½ minutes · for guests</span>
+    <p class="cap" id="cap" aria-live="polite">Press Play to watch one whole party night, from 6:55 to the last winner.</p>
+    <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+    <div class="controls">
+      <button class="btn main" id="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M5 3 L21 12 L5 21 Z" fill="currentColor"/></svg><span id="playLbl">Play</span></button>
+      <button class="btn" id="prev" type="button" aria-label="Previous part"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 L7 12 L15 20" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
+      <button class="btn" id="next" type="button" aria-label="Next part"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 L17 12 L9 20" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
+      <span class="time" id="time">0:00 / 2:25</span>
+      <label class="rm"><input type="checkbox" id="anim"> Animate anyway</label>
+    </div>
+    <ol class="chips" id="chips" aria-label="Parts"></ol>
+    <p class="note">Real screens from the LIVENITE design preview, with a made-up party. The clock is sped up.</p>
+  </div>
+</div>
+
+<script>
+{
+  /* Where each thing sits on each phone screenshot, in 390×844 page pixels.
+     capture.mjs rewrites this line when the screenshots are retaken. */
+  const SHOTS = /*SHOTS*/{"n1855":{"head":[24,70,255,25],"cards":[24,227,342,2488],"penny":[24,227,342,262],"pennyState":[45,444,109,24],"pot":[234,688,140,140]},"n1900":{"penny":[24,279,342,262],"pennyState":[45,491,147,30],"checkin":[23,548,344,264]},"n1930":{"pot":[234,688,140,140]},"n2025":{"plinko":[24,300,342,262],"state":[45,517,89,24]},"n2025d":{"card":[24,100,342,322],"count":[40,639,310,24],"countBox":[40,621,310,17]},"n2030":{"plinko":[24,300,342,262],"state":[45,512,73,30],"pot":[234,688,140,140]},"n2030d":{"card":[24,100,342,322],"count":[40,639,310,24],"state":[45,372,73,30]},"n2131":{"cards":[24,279,342,2488],"pot":[234,688,140,140],"top":[24,279,342,262]},"n2131b":{"plinko":[24,327,342,262],"state":[45,543,51,24]},"n2135d":{"card":[24,-304,342,322],"count":[40,235,310,24],"winners":[24,449,342,139],"list":[42,510,306,60]},"n2135":{"plinko":[24,327,342,262],"wins":[45,476,300,39]},"n2200":{"penny":[24,300,342,262],"state":[45,511,195,29]},"n2200d":{"search":[42,212,306,54],"msg":[42,280,306,49],"hit":[42,430,306,62]},"n2212":{"dinner":[24,279,342,262],"dinnerState":[45,491,73,30],"door":[23,548,344,264],"doorState":[46,761,147,31],"pot":[234,688,140,140]},"n2225":{"pot":[234,688,140,140],"fifty":[23,548,344,298]},"n2230d":{"card":[24,100,342,322],"amt":[45,209,300,57],"state":[45,372,147,30],"count":[40,639,310,24]},"n2234d":{"winners":[24,484,342,105],"list":[42,545,306,26]}}/*END SHOTS*/;
+
+  /* The story. Each part has a clock time, the game the strip follows (stage 0 coming up, 1 LIVE, 2 finished,
+     3 winners) and the pot. Times in keys are seconds into the part. */
+  const SCENES = [
+    { label: "6:55", clock: "18:55", game: "Penny Raffle", stage: 0, pot: 120, dur: 12, shot: "n1855", keys: [
+      { at: 0, cap: "It's almost party time! You open LIVENITE on your phone.", ring: "head" },
+      { at: 3.6, ring: "pennyState", cap: "Every card is something planned for tonight. Nothing has started yet." },
+      { at: 7.6, ring: "pot", zoom: ["pot", 1.8], cap: "The 50/50 pot starts small: $120." },
+    ]},
+    { label: "7:00", clock: "19:00", game: "Penny Raffle", stage: 1, dur: 11, shot: "n1900", keys: [
+      { at: 0, cap: "7:00. The raffle starts! Its card now says DRAWING NOW.", ring: "pennyState", zoom: ["pennyState", 1.7] },
+      { at: 5.6, zoom: 1, ring: "penny", cap: "Nobody pressed anything. Your phone changed by itself, right on time." },
+    ]},
+    { label: "7:30", clock: "19:30", game: "Penny Raffle", stage: 1, dur: 9, shot: "n1930", keys: [
+      { at: 0, cap: "People buy 50/50 tickets, so the hosts update the pot. Now it's $240!", ring: "pot", zoom: ["pot", 2] },
+      { at: 0.8, pot: 240 },
+    ]},
+    { label: "8:25", clock: "20:25", game: "PLINKO", stage: 0, dur: 12, shot: "n2025", keys: [
+      { at: 0, cap: "Let's follow one game from start to finish: PLINKO.", ring: "plinko", ptr: "plinko" },
+      { at: 3.6, ring: "state", zoom: ["state", 1.7], cap: "Right now its card says: starts in 5 min." },
+      { at: 7.0, zoom: 1, ring: null, tap: 1 }, { at: 7.3, shot: "n2025d" },
+      { at: 7.7, ring: "count", cap: "Tap the card to see the countdown." },
+    ]},
+    { label: "8:30", clock: "20:30", game: "PLINKO", stage: 1, dur: 12, shot: "n2030", keys: [
+      { at: 0, cap: "8:30. PLINKO is LIVE!", ring: "state", zoom: ["state", 1.7] },
+      { at: 3.8, zoom: 1, ring: "pot", pot: 610, cap: "And the pot is up to $610." },
+      { at: 7.2, shot: "n2030d" }, { at: 7.6, ring: "count", cap: "PLINKO's page now counts down to the end of the game." },
+    ]},
+    { label: "9:30", clock: "21:31", game: "PLINKO", stage: 2, dur: 11, shot: "n2131b", keys: [
+      { at: 0, cap: "9:30. PLINKO is finished. Its card moves down the list.", ring: "state", zoom: ["state", 1.7] },
+      { at: 5.4, zoom: 1, shot: "n2131" }, { at: 5.8, ring: "pot", zoom: ["pot", 1.8], pot: 1225, cap: "The pot keeps growing: $1,225!" },
+    ]},
+    { label: "9:35", clock: "21:35", game: "PLINKO", stage: 3, dur: 12, shot: "n2135d", keys: [
+      { at: 0, cap: "A few minutes later, the host adds the winners…", ring: "list", zoom: ["list", 1.5] },
+      { at: 5.4, zoom: 1, shot: "n2135" }, { at: 5.8, ring: "wins", zoom: ["wins", 1.6], cap: "…and their names go on the card, for everyone to see." },
+    ]},
+    { label: "10:00", clock: "22:00", game: "Penny Raffle", stage: 3, dur: 12, shot: "n2200", keys: [
+      { at: 0, cap: "10:00. The raffle is done. Its card says SEARCH DRAW RESULTS.", ring: "state", zoom: ["state", 1.7] },
+      { at: 4.6, zoom: 1, ring: null, ptr: "penny", tap: 1 }, { at: 5.0, shot: "n2200d" },
+      { at: 5.4, ring: "msg", ptr: "search", cap: "Type your ticket number to see if you won. This one won a gift basket!" },
+    ]},
+    { label: "10:12", clock: "22:12", game: "Door Prize", stage: 1, dur: 10, shot: "n2212", keys: [
+      { at: 0, cap: "Lots happens at once. Dinner is LIVE…", ring: "dinnerState", zoom: ["dinnerState", 1.7] },
+      { at: 4.6, ring: "doorState", zoom: ["doorState", 1.7], cap: "…and the door prize is drawing." },
+    ]},
+    { label: "10:25", clock: "22:25", game: "50/50", stage: 0, dur: 10, shot: "n2225", keys: [
+      { at: 0, cap: "The last pot update: $1,480!", ring: "pot", zoom: ["pot", 2] }, { at: 0.8, pot: 1480 },
+      { at: 4.8, zoom: 1, ring: "fifty", cap: "The 50/50 draw is in 5 minutes." },
+    ]},
+    { label: "10:30", clock: "22:30", game: "50/50", stage: 1, dur: 10, shot: "n2230d", keys: [
+      { at: 0, cap: "10:30. The 50/50 draw is happening now!", ring: "state", zoom: ["state", 1.7] },
+      { at: 5.0, zoom: 1, ring: "amt", cap: "Half of this pot goes to one lucky ticket." },
+    ]},
+    { label: "10:34", clock: "22:34", game: "50/50", stage: 3, dur: 11, shot: "n2234d", keys: [
+      { at: 0, cap: "And the winning ticket is…", ring: "winners" },
+      { at: 3.4, ring: "list", zoom: ["list", 1.5], cap: "…004521! Jordan K. takes home half the pot." },
+    ]},
+    { label: "Recap", clock: "22:34", game: "Every game", stage: -1, dur: 13, shot: "n2234d", keys: [
+      { at: 0, over: "end", cap: "Every game goes the same way: coming up, LIVE, finished, winners." },
+      { at: 6.6, cap: "Your phone keeps up all night by itself. Just take a look!" },
+    ]},
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const stage = $("stage"), cam = $("cam"), imgs = [$("imgA"), $("imgB")];
+  const ring = $("ring"), tap = $("tap"), ptr = $("ptr");
+  const overs = { end: $("overEnd") };
+  const stripEls = [...$("strip").children];
+  const W = 390, H = 844, FADE = 0.45, POT_MAX = 1500;
+  const TOTAL = SCENES.reduce((a, s) => a + s.dur, 0);
+  const starts = []; { let acc = 0; for (const s of SCENES) { starts.push(acc); acc += s.dur; } }
+  const mins = (hm) => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
+  const clockText = (m) => { m = Math.round(m); const h = Math.floor(m / 60) % 24, mm = m % 60; return ((h + 11) % 12 + 1) + ":" + String(mm).padStart(2, "0") + (h < 12 ? " a.m." : " p.m."); };
+  const money = (v) => "$" + Math.round(v).toLocaleString("en-CA");
+  // The pot at the end of each part, so the next part starts from it.
+  const potEnd = []; { let v = 0; SCENES.forEach((s, i) => { if (s.pot !== undefined) v = s.pot; for (const k of s.keys) if (k.pot !== undefined) v = k.pot; potEnd[i] = v; }); }
+
+  const mq = matchMedia("(prefers-reduced-motion: reduce)");
+  const still = () => mq.matches && !$("anim").checked;
+  const sync = () => document.body.classList.toggle("has-rm", mq.matches);
+  sync(); mq.addEventListener?.("change", () => { sync(); draw(); });
+
+  for (const k of Object.keys(SHOTS)) { const i = new Image(); i.src = "shots/" + k + ".jpg"; }
+
+  const ease = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const spot = (shot, name) => {
+    const r = SHOTS[shot] && SHOTS[shot][name];
+    if (!r) { console.warn("missing spot", shot, name); return null; }
+    return r;
+  };
+  const mid = (r) => [r[0] + r[2] / 2, r[1] + r[3] / 2];
+  const lastShot = (i) => { let s = SCENES[i].shot; for (const k of SCENES[i].keys) if (k.shot) s = k.shot; return s; };
+
+  function stateAt(i, t) {
+    const sc = SCENES[i], calm = still();
+    let shot = sc.shot, prevShot = i > 0 ? lastShot(i - 1) : null, fadeAt = 0;
+    let camSeg = { from: [1, W / 2, H / 2], to: [1, W / 2, H / 2], at: 0, dur: 0 };
+    let ptrSeg = null, ptrShown = -1, ringSeg = null, ringOn = null, tapAt = -9, cap = "", over = null, overAt = 0;
+    let potFrom = i > 0 ? potEnd[i - 1] : 0, potTo = sc.pot !== undefined ? sc.pot : potFrom, potAt = 0;
+    const val = (seg, tt) => {
+      if (!seg) return null;
+      const k = seg.dur ? ease((tt - seg.at) / seg.dur) : (tt >= seg.at ? 1 : 0);
+      return seg.from.map((f, n) => lerp(f, seg.to[n], k));
+    };
+    for (const k of sc.keys) {
+      if (k.at > t) break;
+      if (k.shot) { prevShot = shot; shot = k.shot; fadeAt = k.at; }
+      if (k.cap) cap = k.cap;
+      if (k.over) { over = k.over; overAt = k.at; }
+      if (k.tap) tapAt = k.at;
+      if (k.pot !== undefined) { potFrom = potTo; potTo = k.pot; potAt = k.at; }
+      if (k.zoom !== undefined && !calm) {
+        let to = [1, W / 2, H / 2];
+        if (Array.isArray(k.zoom)) {
+          // Never zoom so far that the thing itself is cut off at the sides.
+          const r = spot(shot, k.zoom[0]);
+          if (r) { const [x, y] = mid(r); to = [Math.max(1, Math.min(k.zoom[1], W / (r[2] + 36), H / (r[3] + 60))), x, y]; }
+        }
+        camSeg = { from: val(camSeg, k.at), to, at: k.at, dur: 1.1 };
+      }
+      if (k.ptr) {
+        const r = spot(shot, k.ptr);
+        if (r) {
+          const p = mid(r);
+          if (!ptrSeg) { ptrSeg = { from: [p[0] + 40, p[1] + 70], to: p, at: k.at, dur: calm ? 0 : .7 }; ptrShown = k.at; }
+          else ptrSeg = { from: val(ptrSeg, k.at), to: p, at: k.at, dur: calm ? 0 : .8 };
+        }
+      }
+      if (k.ring !== undefined) {
+        if (k.ring === null) ringOn = null;
+        else {
+          const r = spot(shot, k.ring);
+          if (r) {
+            const pad = 6, to = [r[0] - pad, r[1] - pad, r[2] + pad * 2, r[3] + pad * 2];
+            const from = ringOn !== null && ringSeg ? val(ringSeg, k.at) : to;
+            ringSeg = { from, to, at: k.at, dur: calm ? 0 : .6 }; ringOn = k.at;
+          }
+        }
+      }
+    }
+    // The clock rolls forward from the last part's time, like a time-lapse.
+    const c1 = mins(sc.clock), c0 = i > 0 ? mins(SCENES[i - 1].clock) : c1;
+    const clock = calm ? c1 : lerp(c0, c1, ease(t / 1.1));
+    const pot = calm ? (t >= potAt ? potTo : potFrom) : lerp(potFrom, potTo, ease((t - potAt) / 1.4));
+    return {
+      shot, prevShot, fade: clamp((t - fadeAt) / FADE, 0, 1), clock, pot,
+      cam: val(camSeg, t), ptr: val(ptrSeg, t), ptrIn: ptrShown < 0 ? 0 : clamp((t - ptrShown) / .3, 0, 1),
+      ring: ringOn === null ? null : val(ringSeg, t), ringIn: ringOn === null ? 0 : clamp((t - ringOn) / .3, 0, 1),
+      tap: calm ? -1 : t - tapAt, cap, over, overIn: over ? clamp((t - overAt) / .5, 0, 1) : 0, t, calm,
+    };
+  }
+
+  let part = 0, tIn = 0, playing = false, last = 0, raf = 0, started = false, shownCap = null;
+
+  function draw() {
+    const st = stateAt(part, tIn), sc = SCENES[part];
+    const base = stage.clientWidth / W;
+    const [s, cx, cy] = st.cam;
+    const vw = W / s, vh = H / s;
+    const vx = clamp(cx - vw / 2, 0, W - vw), vy = clamp(cy - vh / 2, 0, H - vh);
+    cam.style.transform = `scale(${base * s}) translate(${-vx}px, ${-vy}px)`;
+
+    const [top, under] = imgs;
+    const want = "shots/" + st.shot + ".jpg";
+    if (!top.src.endsWith(want)) top.src = want;
+    if (st.prevShot && st.fade < 1) {
+      const w2 = "shots/" + st.prevShot + ".jpg";
+      if (!under.src.endsWith(w2)) under.src = w2;
+      under.style.opacity = 1; top.style.opacity = st.fade;
+    } else { under.style.opacity = 0; top.style.opacity = 1; }
+    under.style.zIndex = 0; top.style.zIndex = 1;
+
+    if (st.ring && !st.over) {
+      Object.assign(ring.style, { display: "block", left: st.ring[0] + "px", top: st.ring[1] + "px",
+        width: st.ring[2] + "px", height: st.ring[3] + "px", opacity: st.ringIn, borderWidth: (3 / s) + "px", zIndex: 2 });
+    } else ring.style.display = "none";
+
+    if (st.ptr && !st.over) {
+      const press = st.tap >= 0 && st.tap < .25 ? .8 : 1;
+      Object.assign(ptr.style, { display: "block", left: st.ptr[0] + "px", top: st.ptr[1] + "px",
+        transform: `scale(${press / s})`, opacity: st.ptrIn, zIndex: 4 });
+      if (st.tap >= 0 && st.tap < .7) {
+        const k = st.tap / .7;
+        Object.assign(tap.style, { display: "block", left: st.ptr[0] + "px", top: st.ptr[1] + "px",
+          transform: `scale(${(.4 + k) / s})`, opacity: 1 - k, zIndex: 3 });
+      } else tap.style.display = "none";
+    } else { ptr.style.display = "none"; tap.style.display = "none"; }
+
+    // Recap: the four steps light up one after another, in the phone and in the strip.
+    let recapStep = -1;
+    for (const [name, el] of Object.entries(overs)) {
+      el.style.display = st.over === name ? "grid" : "none";
+      el.style.opacity = st.over === name ? st.overIn : 0;
+    }
+    if (st.over === "end") {
+      recapStep = Math.min(3, Math.floor(Math.max(0, st.t - .8) / 1.3));
+      [0, 1, 2, 3].forEach((n) => $("l" + n).classList.toggle("on", n === recapStep));
+    }
+
+    // Beside the phone
+    $("clock").textContent = clockText(st.clock);
+    $("potAmt").textContent = money(st.pot);
+    $("meter").style.width = (100 * clamp(st.pot / POT_MAX, 0, 1)) + "%";
+    $("game").textContent = sc.game; $("gameVerb").textContent = sc.stage >= 0 ? "is…" : "goes…";
+    const at = sc.stage >= 0 ? sc.stage : recapStep;
+    stripEls.forEach((el, n) => {
+      el.classList.toggle("on", n === at); el.classList.toggle("live", n === 1);
+      el.classList.toggle("done", at >= 0 && n < at);
+    });
+
+    if (started && st.cap !== shownCap) {
+      shownCap = st.cap;
+      $("who").textContent = (part + 1) + " of " + SCENES.length + " · " + (sc.stage >= 0 ? clockText(mins(sc.clock)) : sc.label);
+      $("cap").textContent = st.cap;
+    }
+    const done = starts[part] + tIn;
+    $("prog").style.width = (100 * done / TOTAL) + "%";
+    $("time").textContent = fmt(done) + " / " + fmt(TOTAL);
+    chipEls.forEach((c, n) => {
+      if (n === part) c.setAttribute("aria-current", "step"); else c.removeAttribute("aria-current");
+      c.classList.toggle("done", n < part);
+    });
+  }
+  const fmt = (x) => Math.floor(x / 60) + ":" + String(Math.floor(x % 60)).padStart(2, "0");
+  const atEnd = () => part === SCENES.length - 1 && tIn >= SCENES[part].dur;
+
+  function tick(now) {
+    const dt = Math.min(.1, (now - last) / 1000); last = now;
+    if (playing) {
+      tIn += dt;
+      while (tIn >= SCENES[part].dur) {
+        if (part === SCENES.length - 1) { tIn = SCENES[part].dur; setPlaying(false); break; }
+        tIn -= SCENES[part].dur; part++;
+      }
+    }
+    draw();
+    if (playing) raf = requestAnimationFrame(tick);
+  }
+  function setPlaying(on) {
+    if (on && atEnd()) { part = 0; tIn = 0; shownCap = null; }
+    playing = on; started = true;
+    $("playBig").hidden = true;
+    $("playLbl").textContent = on ? "Pause" : (atEnd() ? "Play again" : "Play");
+    $("playIcon").setAttribute("d", on ? "M6 4 H10 V20 H6 Z M14 4 H18 V20 H14 Z" : "M5 3 L21 12 L5 21 Z");
+    cancelAnimationFrame(raf);
+    if (on) { last = performance.now(); raf = requestAnimationFrame(tick); } else draw();
+  }
+  function goPart(n) {
+    part = clamp(n, 0, SCENES.length - 1); tIn = 0; started = true; shownCap = null;
+    $("playBig").hidden = true;
+    if (!playing) draw();
+  }
+
+  const chipEls = SCENES.map((s, n) => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.type = "button"; b.textContent = s.label;
+    b.setAttribute("aria-label", "Part " + (n + 1) + ": " + s.label);
+    b.addEventListener("click", () => goPart(n));
+    li.append(b); $("chips").append(li); return b;
+  });
+
+  $("play").addEventListener("click", () => setPlaying(!playing));
+  $("playBig").addEventListener("click", () => setPlaying(true));
+  $("prev").addEventListener("click", () => goPart(tIn > 1.5 ? part : part - 1));
+  $("next").addEventListener("click", () => goPart(part + 1));
+  $("anim").addEventListener("change", () => draw());
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("input, textarea, select")) return;
+    if (e.key === " " && !e.target.closest("button")) { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === "ArrowRight") goPart(part + 1);
+    else if (e.key === "ArrowLeft") goPart(tIn > 1.5 ? part : part - 1);
+  });
+  new ResizeObserver(() => { if (!playing) draw(); }).observe(stage);
+  document.addEventListener("visibilitychange", () => { if (document.hidden && playing) setPlaying(false); });
+  draw();
+}
+</script>
+</body>
+</html>
