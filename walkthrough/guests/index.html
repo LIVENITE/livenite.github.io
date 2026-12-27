@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LIVENITE for Guests</title>
+<meta name="claude:search" content="A two-minute picture-book explainer of the LIVENITE party website for guests, told in very simple words. Big captions play over real phone screenshots in a phone frame, with a pointer that taps and zooms: tonight's line-up, LIVE badges, filters, a game's page, the 50/50 pot, checking a raffle ticket, winners and live updates. Dark teal and bulb yellow; play, pause and jump between eleven parts, like a short kids' explainer video.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0b2a2e; --stage: #113a3f; --stage-2: #17484f; --line: #2b636a;
+    --text: #fff6e6; --muted: #a8d3cd; --bulb: #ffd23f; --onair: #ff7a3d; --aqua: #6ee7d3; --rose: #f7a8c4;
+    color-scheme: dark;
+    --ph: min(78svh, 760px); /* phone height on wide screens */
+  }
+  /* One dark look by design, whatever theme the viewer asks for. */
+  html, body, :root[data-theme] body { background: var(--night); color: var(--text); }
+  * { box-sizing: border-box; min-width: 0; }
+  body {
+    margin: 0; min-height: 100vh; overflow-x: clip;
+    font: 400 17px/1.45 Barlow, system-ui, sans-serif;
+    background:
+      radial-gradient(900px 500px at 10% -10%, rgba(110,231,211,.12), transparent 60%),
+      radial-gradient(800px 600px at 100% 100%, rgba(255,210,63,.10), transparent 60%),
+      var(--night);
+  }
+  .page {
+    max-width: 1100px; margin: 0 auto; padding: 20px 18px 36px;
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px 44px; align-items: center;
+  }
+  header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+  .brand { font-family: Bungee, sans-serif; color: var(--bulb); font-size: 15px; letter-spacing: .04em; }
+  h1 { font-family: Bungee, sans-serif; font-weight: 400; font-size: clamp(22px, 3.6vw, 32px); line-height: 1.1; margin: 0; }
+
+  /* The phone */
+  .phone {
+    position: relative; height: var(--ph); aspect-ratio: 390 / 844; border-radius: 44px; padding: 10px;
+    background: #061719; box-shadow: 0 0 0 2px var(--line), 0 24px 60px rgba(0,0,0,.5);
+  }
+  .stage { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 34px; background: #071d20; }
+  .cam { position: absolute; left: 0; top: 0; width: 390px; height: 844px; transform-origin: 0 0; }
+  .cam img { position: absolute; inset: 0; width: 390px; height: 844px; display: block; }
+  .ring {
+    position: absolute; border: 3px solid var(--bulb); border-radius: 14px; pointer-events: none;
+    box-shadow: 0 0 0 4px rgba(255,210,63,.18), 0 0 22px rgba(255,210,63,.5);
+  }
+  .tap { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%;
+    border: 3px solid var(--bulb); background: rgba(255,210,63,.25); pointer-events: none; }
+  /* A finger, since guests tap on phones */
+  .ptr { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; pointer-events: none;
+    background: rgba(255,246,230,.5); border: 3px solid rgba(255,246,230,.95); box-shadow: 0 0 0 2px rgba(11,42,46,.7), 0 3px 8px rgba(0,0,0,.45); }
+
+  .over {
+    position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 10%;
+    background: rgba(11,42,46,.93); pointer-events: none;
+  }
+  .over .big { font-family: Bungee, sans-serif; font-size: clamp(22px, calc(var(--ph) * .05), 40px); line-height: 1.05; color: var(--bulb); margin-bottom: 18px; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { background: var(--stage); border: 2px solid var(--line); border-radius: 16px; padding: 14px 8px;
+    font-weight: 700; font-size: clamp(15px, calc(var(--ph) * .026), 22px); }
+  .tile i { display: block; font-style: normal; font-size: 1.6em; line-height: 1.1; margin-bottom: 4px; }
+
+  .play-big {
+    position: absolute; inset: 0; margin: auto; width: 88px; height: 88px; border-radius: 50%;
+    border: 0; background: var(--bulb); color: var(--night); cursor: pointer;
+    display: grid; place-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.5);
+  }
+  .play-big svg { width: 36px; height: 36px; margin-left: 6px; }
+  .play-big[hidden] { display: none; }
+
+  /* Captions and controls */
+  .side { display: flex; flex-direction: column; gap: 14px; }
+  .cap { margin: 0; min-height: 4.2em; font-size: clamp(24px, 3.4vw, 40px); font-weight: 700; line-height: 1.18; text-wrap: balance; }
+  .who { font-family: "Barlow Condensed", sans-serif; font-weight: 700; color: var(--aqua);
+    font-size: 16px; letter-spacing: .1em; text-transform: uppercase; }
+  .bar { position: relative; height: 6px; border-radius: 3px; background: var(--stage-2); overflow: hidden; }
+  .bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--bulb); }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+  .btn {
+    min-height: 44px; min-width: 44px; padding: 0 18px; border-radius: 999px; cursor: pointer;
+    font: 600 16px Barlow, sans-serif; color: var(--text); background: transparent; border: 2px solid var(--line);
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn.main { background: var(--bulb); border-color: var(--bulb); color: var(--night); }
+  .btn svg { width: 16px; height: 16px; }
+  .time { font-family: "Barlow Condensed", sans-serif; font-weight: 600; color: var(--muted); font-size: 17px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .chips button {
+    min-height: 44px; padding: 0 13px; border-radius: 999px; cursor: pointer;
+    font: 500 15px Barlow, sans-serif; color: var(--muted); background: var(--stage); border: 2px solid transparent;
+  }
+  .chips button[aria-current="step"] { color: var(--night); background: var(--aqua); font-weight: 700; }
+  .chips button.done { color: var(--text); }
+  .chips .n { font-family: "Barlow Condensed", sans-serif; font-weight: 700; margin-right: 2px; }
+  .rm { display: none; align-items: center; gap: 8px; color: var(--muted); font-size: 15px; min-height: 44px; cursor: pointer; }
+  .rm input { width: 20px; height: 20px; accent-color: var(--bulb); }
+  .has-rm .rm { display: inline-flex; }
+  .note { color: var(--muted); font-size: 14px; margin: 0; }
+  :focus-visible { outline: 3px solid var(--aqua); outline-offset: 3px; }
+
+  /* Narrow screens: phone on top, words under it */
+  @media (max-width: 760px) {
+    :root { --ph: min(calc(100svh - 300px), calc((100vw - 36px) * 844 / 390)); }
+    .page { grid-template-columns: minmax(0, 1fr); padding: 14px 14px 30px; gap: 14px; }
+    .phone { justify-self: center; height: max(330px, var(--ph)); border-radius: 30px; padding: 7px; }
+    .stage { border-radius: 24px; }
+    .cap { min-height: 3.6em; font-size: clamp(21px, 5.6vw, 28px); }
+    .chips button { padding: 0 11px; font-size: 14px; }
+    .play-big { width: 70px; height: 70px; } .play-big svg { width: 28px; height: 28px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <span class="brand">LIVENITE</span>
+    <h1>What is LIVENITE?</h1>
+  </header>
+
+  <div class="phone">
+    <div class="stage" id="stage">
+      <div class="cam" id="cam" aria-hidden="true">
+        <img id="imgA" alt="">
+        <img id="imgB" alt="">
+        <div class="ring" id="ring"></div>
+        <div class="tap" id="tap"></div>
+        <div class="ptr" id="ptr"></div>
+      </div>
+      <div class="over" id="overEnd" aria-hidden="true">
+        <div>
+          <div class="big">That's LIVENITE!</div>
+          <div class="tiles">
+            <div class="tile" id="st1">What's on</div>
+            <div class="tile" id="st2">Where</div>
+            <div class="tile" id="st3">When</div>
+            <div class="tile" id="st4">Who won</div>
+          </div>
+        </div>
+      </div>
+      <button class="play-big" id="playBig" type="button" aria-label="Play">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3 L21 12 L5 21 Z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="side">
+    <span class="who" id="who">Two minutes · for guests</span>
+    <p class="cap" id="cap" aria-live="polite">Press Play, and I'll show you what LIVENITE does!</p>
+    <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+    <div class="controls">
+      <button class="btn main" id="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M5 3 L21 12 L5 21 Z" fill="currentColor"/></svg><span id="playLbl">Play</span></button>
+      <button class="btn" id="prev" type="button" aria-label="Previous part"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 L7 12 L15 20" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
+      <button class="btn" id="next" type="button" aria-label="Next part"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 L17 12 L9 20" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
+      <span class="time" id="time">0:00 / 2:00</span>
+      <label class="rm"><input type="checkbox" id="anim"> Animate anyway</label>
+    </div>
+    <ol class="chips" id="chips" aria-label="Parts"></ol>
+    <p class="note">Real screens from the LIVENITE design preview, with a made-up party.</p>
+  </div>
+</div>
+
+<script>
+{
+  /* Where each thing sits on each phone screenshot, in 390×844 page pixels.
+     capture.mjs rewrites this line when the screenshots are retaken. */
+  const SHOTS = /*SHOTS*/{"home":{"sign":[24,131,342,222],"brand":[42,195,307,88],"menu":[20,66,342,40]},"lineup":{"head":[24,70,255,25],"filters":[24,115,342,148],"penny":[24,279,342,262],"plinko":[23,548,344,264],"drawing":[45,491,147,30],"live":[46,761,151,31],"pot":[234,688,140,140]},"cards":{"dinner":[24,90,342,262],"fifty":[23,359,344,298],"soon":[45,307,98,24]},"live-now":{"chip":[85,115,107,44],"cards":[24,279,342,536]},"game":{"card":[24,100,342,322],"where":[40,467,310,24],"when":[40,553,310,24],"count":[40,639,310,24]},"winners":{"winners":[24,449,342,139],"list":[42,510,306,60]},"fifty":{"card":[24,100,342,322],"amt":[45,206,300,59],"count":[40,639,310,24]},"raffle":{"panel":[24,90,342,951],"search":[42,212,306,54]},"raffle-win":{"search":[42,212,306,54],"msg":[42,280,306,49],"hit":[42,430,306,62]},"pot-before":{"pot":[234,688,140,140]},"pot-after":{"pot":[234,688,140,140]}}/*END SHOTS*/;
+
+  /* The script. Times are seconds from the start of each part.
+     ptr / ring / zoom name a spot on the screenshot showing at that moment ("spot@shot" borrows one from another shot). */
+  const SCENES = [
+    { label: "Hello", dur: 10, shot: "home", keys: [
+      { at: 0, cap: "This is LIVENITE. It's a website for a big party night!" },
+      { at: 1.4, ring: "sign" }, { at: 2.6, zoom: ["brand", 1.5] },
+      { at: 6.2, zoom: 1, ring: "menu", cap: "Grown-ups open it on their phones at the party." },
+    ]},
+    { label: "Tonight", dur: 11, shot: "lineup", keys: [
+      { at: 0, cap: "It shows everything happening tonight, all in one list.", ring: "head" },
+      { at: 4.2, ring: "penny", ptr: "penny" }, { at: 6.6, ring: "plinko", ptr: "plinko" },
+    ]},
+    { label: "Cards", dur: 11, shot: "lineup", keys: [
+      { at: 0, cap: "Each coloured card is one fun thing to do.", ring: "penny", ptr: "penny" },
+      { at: 3.4, ring: "plinko", ptr: "plinko", cap: "It might be a game…" },
+      { at: 5.6, shot: "cards" }, { at: 6.0, ring: "fifty", ptr: "fifty", cap: "…a prize draw…" },
+      { at: 8.2, ring: "dinner", ptr: "dinner", cap: "…or dinner!" },
+    ]},
+    { label: "LIVE", dur: 10, shot: "lineup", keys: [
+      { at: 0, cap: "When something is happening right now, it says LIVE!" },
+      { at: 0.9, ring: "live", zoom: ["live", 2] },
+      { at: 5.2, ring: "drawing", zoom: ["drawing", 2], cap: "Prize draws say DRAWING NOW." },
+    ]},
+    { label: "Buttons", dur: 11, shot: "lineup", keys: [
+      { at: 0, cap: "These buttons help you find things.", ring: "filters", ptr: "chip@live-now" },
+      { at: 3.4, tap: 1 }, { at: 3.7, shot: "live-now" },
+      { at: 4.1, ring: "chip", cap: "Tap Live now, and you only see what's on right now." },
+      { at: 7.4, ring: "cards" },
+    ]},
+    { label: "Game page", dur: 12, shot: "game", keys: [
+      { at: 0, cap: "Tap a card to see more about it.", ring: "card", ptr: "card" },
+      { at: 3.4, ring: "where", zoom: ["when", 1.4], cap: "Where it is…" },
+      { at: 5.8, ring: "when", cap: "…when it is…" },
+      { at: 8.2, ring: "count", cap: "…and how long until it ends." },
+    ]},
+    { label: "50/50", dur: 11, shot: "fifty", keys: [
+      { at: 0, cap: "This is the 50/50. The big number is the money in the pot.", ring: "amt" },
+      { at: 1.2, zoom: ["amt", 1.6] },
+      { at: 5.6, zoom: 1, ring: "card", cap: "One lucky ticket wins half of it!" },
+    ]},
+    { label: "Your ticket", dur: 12, shot: "raffle", keys: [
+      { at: 0, cap: "Got a raffle ticket? Type its number here.", ring: "search", ptr: "search" },
+      { at: 3.0, tap: 1 }, { at: 3.4, shot: "raffle-win" },
+      { at: 3.8, ring: "msg", zoom: ["msg", 1.5], cap: "It tells you if you won! This one won a gift basket." },
+      { at: 8.2, zoom: 1, ring: "hit", cap: "Your winning number lights up in the list." },
+    ]},
+    { label: "Winners", dur: 10, shot: "winners", keys: [
+      { at: 0, cap: "When someone wins a game, their name shows up here…", ring: "list" },
+      { at: 1, zoom: ["list", 1.6] },
+      { at: 5.4, cap: "…so everyone can cheer!" },
+    ]},
+    { label: "The magic part", dur: 12, shot: "pot-before", keys: [
+      { at: 0, cap: "Here's the magic part. Watch the pot…", ring: "pot" },
+      { at: 1.2, zoom: ["pot", 1.9] },
+      { at: 5.0, shot: "pot-after" },
+      { at: 5.4, cap: "When a host changes something, every phone shows it right away. The pot got bigger!" },
+    ]},
+    { label: "Bye", dur: 9, shot: "home", keys: [
+      { at: 0, over: "end", cap: "That's LIVENITE: what's on, where, when, and who won. Have fun at the party!" },
+    ]},
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const stage = $("stage"), cam = $("cam"), imgs = [$("imgA"), $("imgB")];
+  const ring = $("ring"), tap = $("tap"), ptr = $("ptr");
+  const overs = { end: $("overEnd") };
+  const W = 390, H = 844, FADE = 0.45;
+  const TOTAL = SCENES.reduce((a, s) => a + s.dur, 0);
+  const starts = []; { let acc = 0; for (const s of SCENES) { starts.push(acc); acc += s.dur; } }
+
+  const mq = matchMedia("(prefers-reduced-motion: reduce)");
+  const still = () => mq.matches && !$("anim").checked;
+  const sync = () => document.body.classList.toggle("has-rm", mq.matches);
+  sync(); mq.addEventListener?.("change", () => { sync(); draw(); });
+
+  // Preload every picture so swaps never flash.
+  for (const k of Object.keys(SHOTS)) { const i = new Image(); i.src = "shots/" + k + ".jpg"; }
+
+  const ease = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const spot = (shot, name) => {
+    const [n, other] = name.split("@");
+    const r = SHOTS[other || shot] && SHOTS[other || shot][n];
+    if (!r) { console.warn("missing spot", other || shot, n); return null; }
+    return r;
+  };
+  const mid = (r) => [r[0] + r[2] / 2, r[1] + r[3] / 2];
+  const lastShot = (i) => { let s = SCENES[i].shot; for (const k of SCENES[i].keys) if (k.shot) s = k.shot; return s; };
+
+  // Everything on screen at time t (seconds into part i).
+  function stateAt(i, t) {
+    const sc = SCENES[i], calm = still();
+    let shot = sc.shot, prevShot = i > 0 ? lastShot(i - 1) : null, fadeAt = 0;
+    let camSeg = { from: [1, W / 2, H / 2], to: [1, W / 2, H / 2], at: 0, dur: 0 };
+    let ptrSeg = null, ptrShown = -1, ringSeg = null, ringOn = null, tapAt = -9, cap = "", over = null, overAt = 0;
+    const val = (seg, tt) => {
+      if (!seg) return null;
+      const k = seg.dur ? ease((tt - seg.at) / seg.dur) : (tt >= seg.at ? 1 : 0);
+      return seg.from.map((f, n) => lerp(f, seg.to[n], k));
+    };
+    for (const k of sc.keys) {
+      if (k.at > t) break;
+      if (k.shot) { prevShot = shot; shot = k.shot; fadeAt = k.at; }
+      if (k.cap) cap = k.cap;
+      if (k.over) { over = k.over; overAt = k.at; }
+      if (k.tap) tapAt = k.at;
+      if (k.zoom !== undefined && !calm) {
+        let to = [1, W / 2, H / 2];
+        if (Array.isArray(k.zoom)) {
+          // Never zoom so far that the thing itself is cut off at the sides.
+          const r = spot(shot, k.zoom[0]);
+          if (r) { const [x, y] = mid(r); to = [Math.max(1, Math.min(k.zoom[1], W / (r[2] + 36), H / (r[3] + 60))), x, y]; }
+        }
+        camSeg = { from: val(camSeg, k.at), to, at: k.at, dur: 1.1 };
+      }
+      if (k.ptr) {
+        const r = spot(shot, k.ptr);
+        if (r) {
+          const p = mid(r);
+          if (!ptrSeg) { ptrSeg = { from: [p[0] + 40, p[1] + 70], to: p, at: k.at, dur: calm ? 0 : .7 }; ptrShown = k.at; }
+          else ptrSeg = { from: val(ptrSeg, k.at), to: p, at: k.at, dur: calm ? 0 : .8 };
+        }
+      }
+      if (k.ring !== undefined) {
+        if (k.ring === null) ringOn = null;
+        else {
+          const r = spot(shot, k.ring);
+          if (r) {
+            const pad = 6, to = [r[0] - pad, r[1] - pad, r[2] + pad * 2, r[3] + pad * 2];
+            const from = ringOn !== null && ringSeg ? val(ringSeg, k.at) : to;
+            ringSeg = { from, to, at: k.at, dur: calm ? 0 : .6 }; ringOn = k.at;
+          }
+        }
+      }
+    }
+    return {
+      shot, prevShot, fade: clamp((t - fadeAt) / FADE, 0, 1),
+      cam: val(camSeg, t), ptr: val(ptrSeg, t), ptrIn: ptrShown < 0 ? 0 : clamp((t - ptrShown) / .3, 0, 1),
+      ring: ringOn === null ? null : val(ringSeg, t), ringIn: ringOn === null ? 0 : clamp((t - ringOn) / .3, 0, 1),
+      tap: calm ? -1 : t - tapAt, cap, over, overIn: over ? clamp((t - overAt) / .5, 0, 1) : 0, t, calm,
+    };
+  }
+
+  let part = 0, tIn = 0, playing = false, last = 0, raf = 0, started = false, shownCap = null;
+
+  function draw() {
+    const st = stateAt(part, tIn);
+    const base = stage.clientWidth / W;
+    const [s, cx, cy] = st.cam;
+    const vw = W / s, vh = H / s;
+    const vx = clamp(cx - vw / 2, 0, W - vw), vy = clamp(cy - vh / 2, 0, H - vh);
+    cam.style.transform = `scale(${base * s}) translate(${-vx}px, ${-vy}px)`;
+
+    const [top, under] = imgs;
+    const want = "shots/" + st.shot + ".jpg";
+    if (!top.src.endsWith(want)) top.src = want;
+    if (st.prevShot && st.fade < 1) {
+      const w2 = "shots/" + st.prevShot + ".jpg";
+      if (!under.src.endsWith(w2)) under.src = w2;
+      under.style.opacity = 1; top.style.opacity = st.fade;
+    } else { under.style.opacity = 0; top.style.opacity = 1; }
+    under.style.zIndex = 0; top.style.zIndex = 1;
+
+    if (st.ring && !st.over) {
+      Object.assign(ring.style, { display: "block", left: st.ring[0] + "px", top: st.ring[1] + "px",
+        width: st.ring[2] + "px", height: st.ring[3] + "px", opacity: st.ringIn, borderWidth: (3 / s) + "px", zIndex: 2 });
+    } else ring.style.display = "none";
+
+    if (st.ptr && !st.over) {
+      const press = st.tap >= 0 && st.tap < .25 ? .8 : 1;
+      Object.assign(ptr.style, { display: "block", left: st.ptr[0] + "px", top: st.ptr[1] + "px",
+        transform: `scale(${press / s})`, opacity: st.ptrIn, zIndex: 4 });
+      if (st.tap >= 0 && st.tap < .7) {
+        const k = st.tap / .7;
+        Object.assign(tap.style, { display: "block", left: st.ptr[0] + "px", top: st.ptr[1] + "px",
+          transform: `scale(${(.4 + k) / s})`, opacity: 1 - k, zIndex: 3 });
+      } else tap.style.display = "none";
+    } else { ptr.style.display = "none"; tap.style.display = "none"; }
+
+    for (const [name, el] of Object.entries(overs)) {
+      el.style.display = st.over === name ? "grid" : "none";
+      el.style.opacity = st.over === name ? st.overIn : 0;
+    }
+    if (st.over === "end") {
+      ["st1", "st2", "st3", "st4"].forEach((id, n) => {
+        const k = st.calm ? (st.t >= .8 + n * .9 ? 1 : 0) : clamp((st.t - .8 - n * .9) / .45, 0, 1);
+        const el = $(id); el.style.opacity = k; el.style.transform = `scale(${.85 + .15 * k})`;
+      });
+    }
+
+    if (started && st.cap !== shownCap) {
+      shownCap = st.cap;
+      $("who").textContent = (part + 1) + " of " + SCENES.length + " · " + SCENES[part].label;
+      $("cap").textContent = st.cap;
+    }
+    const done = starts[part] + tIn;
+    $("prog").style.width = (100 * done / TOTAL) + "%";
+    $("time").textContent = fmt(done) + " / " + fmt(TOTAL);
+    chipEls.forEach((c, n) => {
+      if (n === part) c.setAttribute("aria-current", "step"); else c.removeAttribute("aria-current");
+      c.classList.toggle("done", n < part);
+    });
+  }
+  const fmt = (x) => Math.floor(x / 60) + ":" + String(Math.floor(x % 60)).padStart(2, "0");
+  const atEnd = () => part === SCENES.length - 1 && tIn >= SCENES[part].dur;
+
+  function tick(now) {
+    const dt = Math.min(.1, (now - last) / 1000); last = now;
+    if (playing) {
+      tIn += dt;
+      while (tIn >= SCENES[part].dur) {
+        if (part === SCENES.length - 1) { tIn = SCENES[part].dur; setPlaying(false); break; }
+        tIn -= SCENES[part].dur; part++;
+      }
+    }
+    draw();
+    if (playing) raf = requestAnimationFrame(tick);
+  }
+  function setPlaying(on) {
+    if (on && atEnd()) { part = 0; tIn = 0; shownCap = null; }
+    playing = on; started = true;
+    $("playBig").hidden = true;
+    $("playLbl").textContent = on ? "Pause" : (atEnd() ? "Play again" : "Play");
+    $("playIcon").setAttribute("d", on ? "M6 4 H10 V20 H6 Z M14 4 H18 V20 H14 Z" : "M5 3 L21 12 L5 21 Z");
+    cancelAnimationFrame(raf);
+    if (on) { last = performance.now(); raf = requestAnimationFrame(tick); } else draw();
+  }
+  function goPart(n) {
+    part = clamp(n, 0, SCENES.length - 1); tIn = 0; started = true; shownCap = null;
+    $("playBig").hidden = true;
+    if (!playing) draw();
+  }
+
+  const chipEls = SCENES.map((s, n) => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.type = "button"; b.innerHTML = `<span class="n">${n + 1}</span> `; b.append(s.label);
+    b.addEventListener("click", () => goPart(n));
+    li.append(b); $("chips").append(li); return b;
+  });
+
+  $("play").addEventListener("click", () => setPlaying(!playing));
+  $("playBig").addEventListener("click", () => setPlaying(true));
+  $("prev").addEventListener("click", () => goPart(tIn > 1.5 ? part : part - 1));
+  $("next").addEventListener("click", () => goPart(part + 1));
+  $("anim").addEventListener("change", () => draw());
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("input, textarea, select")) return;
+    if (e.key === " " && !e.target.closest("button")) { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === "ArrowRight") goPart(part + 1);
+    else if (e.key === "ArrowLeft") goPart(tIn > 1.5 ? part : part - 1);
+  });
+  new ResizeObserver(() => { if (!playing) draw(); }).observe(stage);
+  document.addEventListener("visibilitychange", () => { if (document.hidden && playing) setPlaying(false); });
+  draw();
+}
+</script>
+</body>
+</html>
