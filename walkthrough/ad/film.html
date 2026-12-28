@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LIVENITE ad: film source</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow:wght@500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<!--
+  The source of the LIVENITE ad (42 seconds, 1920x1080). Every frame is worked out from the time alone (frameAt),
+  so render.mjs can step through it one frame at a time and make the MP4. Open this page on its own to preview it.
+  capture.mjs rewrites the SHOTS line when the phone screenshots are retaken.
+-->
+<style>
+  :root { --night: #0b2a2e; --stage: #113a3f; --line: #2b636a; --text: #fff6e6; --muted: #a8d3cd;
+    --bulb: #ffd23f; --onair: #ff7a3d; --aqua: #6ee7d3; color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #film { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden;
+    color: var(--text); font-family: Barlow, system-ui, sans-serif;
+    background:
+      radial-gradient(1200px 700px at 8% -12%, rgba(110,231,211,.15), transparent 60%),
+      radial-gradient(1100px 800px at 102% 112%, rgba(255,210,63,.13), transparent 60%),
+      var(--night); }
+  .abs { position: absolute; }
+  .mark { left: 64px; top: 46px; font-family: Bungee, sans-serif; font-size: 34px; color: var(--bulb); letter-spacing: .04em; }
+
+  /* Hook */
+  .bub { position: absolute; background: var(--text); color: var(--night); font: 700 64px/1.1 Barlow, sans-serif;
+    padding: 30px 48px; border-radius: 52px; white-space: nowrap; box-shadow: 0 18px 50px rgba(0,0,0,.45); }
+  .bub::after { content: ""; position: absolute; bottom: -22px; left: 70px; border: 22px solid transparent;
+    border-top-color: var(--text); border-bottom: 0; border-left-width: 6px; }
+  .bub.r::after { left: auto; right: 70px; border-left-width: 22px; border-right-width: 6px; }
+  .punch { left: 0; right: 0; top: 0; bottom: 0; display: grid; place-content: center; text-align: center; gap: 18px; }
+  .punch div { font-family: Bungee, sans-serif; font-size: 104px; line-height: 1.05; }
+  .punch .b { color: var(--bulb); text-shadow: 0 0 40px rgba(255,210,63,.35); }
+
+  /* Phones */
+  .ph { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+  .frame { position: absolute; left: -205px; top: -430px; width: 410px; height: 859.4px; border-radius: 54px; padding: 12px;
+    box-sizing: border-box; background: #061719; box-shadow: 0 0 0 3px var(--line), 0 34px 80px rgba(0,0,0,.55); }
+  .stage { position: relative; width: 386px; height: 835.4px; overflow: hidden; border-radius: 42px; background: #071d20; }
+  .cam { position: absolute; left: 0; top: 0; width: 390px; height: 844px; transform-origin: 0 0; }
+  .cam img { position: absolute; inset: 0; width: 390px; height: 844px; display: block; }
+  .ring { position: absolute; border: 3px solid var(--bulb); border-radius: 14px; box-sizing: border-box;
+    box-shadow: inset 0 0 0 2px rgba(11,42,46,.9), 0 0 0 3px rgba(11,42,46,.9), 0 0 26px rgba(255,210,63,.6); }
+  .ptr { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%;
+    background: rgba(255,246,230,.55); border: 3px solid rgba(255,246,230,.95); box-sizing: border-box;
+    box-shadow: 0 0 0 2px rgba(11,42,46,.7), 0 4px 10px rgba(0,0,0,.45); }
+  .tap { position: absolute; width: 70px; height: 70px; margin: -35px 0 0 -35px; border-radius: 50%; box-sizing: border-box;
+    border: 3px solid var(--bulb); background: rgba(255,210,63,.28); }
+  .lab { position: absolute; left: -300px; width: 600px; top: -506px; text-align: center;
+    font: 700 34px "Barlow Condensed", sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--aqua); }
+
+  /* Words */
+  .cap { font-weight: 700; line-height: 1.12; text-wrap: balance; }
+  #capSide { left: 1010px; width: 800px; top: 300px; font-size: 76px; }
+  #capTop { left: 120px; right: 120px; top: 52px; text-align: center; font-size: 70px; }
+  .cap em { font-style: normal; color: var(--bulb); }
+  #info { left: 1010px; top: 680px; width: 800px; display: grid; gap: 22px; }
+  .clock { display: inline-block; justify-self: start; background: var(--stage); border: 3px solid var(--line); border-radius: 22px; padding: 10px 26px;
+    font: 700 64px/1 "Barlow Condensed", sans-serif; }
+  .strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .strip span { text-align: center; padding: 18px 8px; border-radius: 20px; font-weight: 700; font-size: 38px;
+    background: var(--stage); color: rgba(168,211,205,.55); border: 3px solid transparent; }
+  .strip span.done { color: var(--aqua); border-color: rgba(110,231,211,.35); }
+  .strip span.on { background: var(--bulb); color: var(--night); }
+  .strip span.on.live { background: var(--onair); }
+  .sig { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--bulb);
+    box-shadow: 0 0 22px rgba(255,210,63,.9); }
+  .ping { position: absolute; border-radius: 64px; border: 4px solid var(--bulb); box-sizing: border-box; }
+
+  /* End card */
+  #end { inset: 0; display: grid; place-content: center; text-align: center; gap: 26px; background:
+      radial-gradient(900px 600px at 50% 40%, rgba(255,210,63,.16), transparent 65%), var(--night); }
+  #end .logo { font-family: Bungee, sans-serif; font-size: 190px; line-height: 1; color: var(--bulb);
+    text-shadow: 0 0 60px rgba(255,210,63,.45); letter-spacing: .03em; }
+  #end .tag { font-weight: 700; font-size: 76px; }
+  #end .url { justify-self: center; font: 700 54px "Barlow Condensed", sans-serif; letter-spacing: .04em; color: var(--night);
+    background: var(--aqua); padding: 10px 40px; border-radius: 999px; margin-top: 10px; }
+  #end .fine { position: absolute; left: 0; right: 0; bottom: 40px; color: var(--muted); font-size: 26px; }
+
+  /* Preview controls (not part of the film) */
+  #ctl { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 14px; align-items: center; padding: 10px 16px;
+    background: rgba(0,0,0,.7); font: 600 16px Barlow, sans-serif; color: #fff; }
+  #ctl button { font: inherit; padding: 8px 18px; border-radius: 999px; border: 0; background: #ffd23f; color: #0b2a2e; cursor: pointer; }
+  #ctl input { flex: 1; accent-color: #ffd23f; }
+  .render #ctl { display: none; }
+</style>
+</head>
+<body>
+<div id="film" aria-hidden="true">
+  <div class="abs mark" id="mark">LIVENITE</div>
+
+  <div class="bub" id="b0" style="left:250px;top:250px">Who won the 50/50?</div>
+  <div class="bub r" id="b1" style="left:1010px;top:440px">Is the raffle still on?</div>
+  <div class="bub" id="b2" style="left:420px;top:650px">When's dinner?</div>
+  <div class="abs punch" id="punch"><div id="p0">You're the host.</div><div class="b" id="p1">Not the help desk.</div></div>
+
+  <div class="ph" id="phH"><div class="lab">Host</div><div class="frame"><div class="stage"><div class="cam">
+    <img alt=""><img alt=""><div class="ring"></div><div class="tap"></div><div class="ptr"></div></div></div></div></div>
+  <div class="ph" id="phG"><div class="lab">Every guest</div><div class="frame"><div class="stage"><div class="cam">
+    <img alt=""><img alt=""><div class="ring"></div><div class="tap"></div><div class="ptr"></div></div></div></div></div>
+
+  <div class="sig" id="s0"></div><div class="sig" id="s1"></div><div class="sig" id="s2"></div>
+  <div class="ping" id="ping"></div>
+
+  <div class="abs cap" id="capSide"></div>
+  <div class="abs cap" id="capTop"></div>
+  <div class="abs" id="info">
+    <span class="clock" id="clock">8:25 p.m.</span>
+    <div class="strip" id="strip"><span>Coming up</span><span class="live">LIVE</span><span>Finished</span></div>
+  </div>
+
+  <div class="abs" id="end">
+    <div class="logo" id="e0">LIVENITE</div>
+    <div class="tag" id="e1">Your party, on every phone.</div>
+    <div class="url" id="e2">livenite.github.io</div>
+    <div class="fine" id="e3">Shown with a sample party. Screens from the LIVENITE design preview.</div>
+  </div>
+</div>
+<div id="ctl"><button id="play" type="button">Play</button><input id="scrub" type="range" min="0" max="42" step="0.0333" value="0" aria-label="Time"><span id="tm">0.0 s</span></div>
+
+<script>
+{
+  const SHOTS = /*SHOTS*/{"gLine":{"penny":[24,279,342,262],"pennyState":[45,491,147,30],"pot":[234,688,140,140]},"gPl0":{"plinko":[24,327,342,262],"state":[45,544,89,24],"pot":[234,688,140,140]},"gPl1":{"plinko":[24,327,342,262],"state":[45,539,73,30],"pot":[234,688,140,140]},"gPl2":{"plinko":[24,327,342,262],"state":[45,543,51,24],"pot":[234,688,140,140]},"hPot0":{"amt":[42,417,306,48],"apply":[42,230,87,48]},"hPot1":{"amt":[42,417,306,48],"apply":[42,230,87,48]},"hPot2":{"amt":[42,417,306,48],"save":[154,784,101,48],"bar":[0,770,390,74]},"hPot3":{"amt":[42,417,306,48],"bar":[0,738,390,106]},"gPotB":{"plinko":[24,327,342,262],"pot":[234,688,140,140]},"gWinA":{"plinko":[24,327,342,262],"state":[45,543,51,24]},"hWin0":{"name":[42,459,306,48],"list":[42,579,306,22],"apply":[42,340,87,48]},"hWin1":{"name":[42,459,306,48],"list":[42,579,306,128],"apply":[42,340,87,48]},"hWin2":{"list":[42,579,306,128],"save":[154,784,101,48],"bar":[0,770,390,74]},"hWin3":{"list":[42,579,306,128],"bar":[0,738,390,106]},"gWinB":{"plinko":[24,327,342,262],"wins":[45,476,300,39]},"gTix":{"search":[42,212,306,54],"msg":[42,280,306,49],"hit":[42,430,306,62]}}/*END SHOTS*/;
+  const TOTAL = 42, W = 390, H = 844, BASE = 386 / 390, FADE = 0.4;
+
+  /* ---- The script, in seconds from the start ---- */
+  // Where each phone is: centre x, centre y, size, opacity, label opacity.
+  const LAYOUT = {
+    G: [ { at: 0, x: 640, y: 1560, s: 1, o: 0, lab: 0 }, { at: 4.0, x: 640, y: 560, s: 1, o: 1, lab: 0, dur: .9 },
+         { at: 16.0, x: 1290, y: 600, s: .9, o: 1, lab: 1, dur: .9 }, { at: 32.0, x: 640, y: 560, s: 1, o: 1, lab: 0, dur: .9 } ],
+    H: [ { at: 0, x: -420, y: 600, s: .9, o: 0, lab: 1 }, { at: 16.0, x: 630, y: 600, s: .9, o: 1, lab: 1, dur: .9 },
+         { at: 32.0, x: -420, y: 600, s: .9, o: 0, lab: 1, dur: .9 } ],
+  };
+  // What each phone's screen shows. shots: screenshot changes (cross-fade); zoom: [spot, size] or null;
+  // ring: a highlighted spot; ptr: a finger dot; taps: times the finger taps.
+  const PHONE = {
+    G: {
+      shots: [[0, "gLine"], [9.0, "gPl0"], [11.3, "gPl1"], [13.6, "gPl2"], [20.8, "gPotB"], [24.0, "gWinA"], [29.2, "gWinB"], [32.9, "gTix"]],
+      zoom: [[0, null], [9.2, "plinko", 1.2], [15.9, null], [21.0, "pot", 1.8], [24.0, null], [29.4, "wins", 1.5], [31.9, null], [33.4, "msg", 1.5]],
+      ring: [[0, null], [6.0, "pennyState"], [9.0, "state"], [11.3, "state"], [13.6, "state"], [15.9, null], [20.8, "pot"], [24.0, null],
+             [29.2, "wins"], [31.9, null], [33.4, "msg"]],
+      ptr: [[0, null]], taps: [],
+    },
+    H: {
+      shots: [[0, "hPot0"], [17.4, "hPot1"], [18.8, "hPot2"], [20.0, "hPot3"], [24.0, "hWin0"], [25.6, "hWin1"], [27.2, "hWin2"], [28.4, "hWin3"]],
+      zoom: [[0, null], [16.9, "amt", 1.5], [19.0, null], [24.4, "list", 1.5], [32.0, null]], ring: [[0, null]],
+      ptr: [[0, null], [16.9, "amt"], [18.1, "apply"], [19.2, "save"], [20.5, null], [24.6, "name"], [26.4, "apply"], [27.6, "save"], [28.9, null]],
+      taps: [17.2, 18.6, 19.8, 25.0, 26.9, 28.2],
+    },
+  };
+  // Words. "add" keeps the words already showing and adds the new ones after them.
+  const CAPS = [
+    [0, "", "side"],
+    [4.4, "LIVENITE puts your whole party on every guest's phone.", "side"],
+    [9.0, "Games go live and finish on their own, right on time.", "side"],
+    [15.7, "", "side"],
+    [16.9, "Update it once.", "top"],
+    [20.2, "Every phone knows.", "top", true],
+    [24.2, "Winners show up on every phone.", "top"],
+    [31.7, "", "top"],
+    [32.9, "Guests check their own tickets.", "side"],
+    [36.0, "", "side"],
+  ];
+  const CLOCK = [[9.0, "20:25", 0], [11.3, "20:30", 1], [13.6, "21:31", 2]];
+  const SIGNALS = [20.0, 28.4];
+
+  /* ---- Helpers ---- */
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const ease = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const back = (x) => { x = clamp(x, 0, 1); const c = 1.70158; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+  const win = (t, a, d) => clamp((t - a) / d, 0, 1);          // 0 before a, 1 after a + d
+  const io = (t, a, b, d = .35) => Math.min(win(t, a, d), 1 - win(t, b - d, d)); // fade in at a, out by b
+  const spot = (shot, name) => (SHOTS[shot] || {})[name] || null;
+  const mid = (r) => [r[0] + r[2] / 2, r[1] + r[3] / 2];
+  const last = (list, t) => { let i = -1; for (let n = 0; n < list.length; n++) if (list[n][0] <= t) i = n; return i; };
+  function track(keys, t) {
+    let i = 0; for (let n = 0; n < keys.length; n++) if (keys[n].at <= t) i = n;
+    const b = keys[i], a = keys[i - 1]; if (!a) return b;
+    const k = ease(win(t, b.at, b.dur || .8)), out = {};
+    for (const f of ["x", "y", "s", "o", "lab"]) out[f] = lerp(a[f], b[f], k);
+    return out;
+  }
+  const shotAt = (ph, t) => { const i = last(ph.shots, t); return ph.shots[Math.max(0, i)][1]; };
+  const clockText = (m) => { m = Math.round(m); const h = Math.floor(m / 60) % 24, mm = m % 60; return ((h + 11) % 12 + 1) + ":" + String(mm).padStart(2, "0") + (h < 12 ? " a.m." : " p.m."); };
+  const mins = (hm) => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
+
+  // A phone's camera: [size, centre x, centre y], gliding from the last zoom.
+  function camAt(ph, t) {
+    let cur = [1, W / 2, H / 2];
+    const i = last(ph.zoom, t);
+    for (let n = 0; n <= i; n++) {
+      const [at, name, want] = ph.zoom[n];
+      let to = [1, W / 2, H / 2];
+      if (name) { const r = spot(shotAt(ph, at), name); if (r) { const [x, y] = mid(r); to = [Math.max(1, Math.min(want, W / (r[2] + 36), H / (r[3] + 60))), x, y]; } }
+      const next = ph.zoom[n + 1], end = next ? Math.min(t, next[0]) : t;
+      const k = ease(win(end, at, 1.1));
+      cur = cur.map((c, m) => lerp(c, to[m], k));
+    }
+    return cur;
+  }
+  function ringAt(ph, t) {
+    const i = last(ph.ring, t); if (i < 0 || !ph.ring[i][1]) return null;
+    const [at, name] = ph.ring[i], r = spot(shotAt(ph, t), name); if (!r) return null;
+    const pad = 7, to = [r[0] - pad, r[1] - pad, r[2] + pad * 2, r[3] + pad * 2];
+    let from = to, fresh = true;
+    const p = ph.ring[i - 1];
+    if (p && p[1]) { const pr = spot(shotAt(ph, p[0] + .01), p[1]); if (pr) { from = [pr[0] - pad, pr[1] - pad, pr[2] + pad * 2, pr[3] + pad * 2]; fresh = false; } }
+    const k = ease(win(t, at, .6));
+    return { box: from.map((f, n) => lerp(f, to[n], k)), o: fresh ? win(t, at, .3) : 1 };
+  }
+  function ptrAt(ph, t) {
+    const i = last(ph.ptr, t); if (i < 0) return null;
+    const [at, name] = ph.ptr[i];
+    const pos = (n) => { const r = spot(shotAt(ph, ph.ptr[n][0] + .01), ph.ptr[n][1]); return r && mid(r); };
+    if (!name) { // fading out where it was
+      const p = i > 0 && pos(i - 1); if (!p) return null; const o = 1 - win(t, at, .3); return o > 0 ? { p, o } : null;
+    }
+    const to = pos(i); if (!to) return null;
+    const prev = i > 0 && ph.ptr[i - 1][1] ? pos(i - 1) : null;
+    if (!prev) return { p: [lerp(to[0] + 50, to[0], ease(win(t, at, .6))), lerp(to[1] + 90, to[1], ease(win(t, at, .6)))], o: win(t, at, .3) };
+    const k = ease(win(t, at, .7));
+    return { p: [lerp(prev[0], to[0], k), lerp(prev[1], to[1], k)], o: 1 };
+  }
+
+  /* ---- Drawing one frame ---- */
+  const els = {};
+  for (const id of ["G", "H"]) {
+    const root = $("ph" + id), cam = root.querySelector(".cam"), [a, b] = cam.querySelectorAll("img");
+    els[id] = { root, cam, a, b, lab: root.querySelector(".lab"), ring: root.querySelector(".ring"),
+      tap: root.querySelector(".tap"), ptr: root.querySelector(".ptr") };
+  }
+  const setImg = (img, name) => { const src = "shots/" + name + ".jpg"; if (img.getAttribute("src") !== src) img.setAttribute("src", src); };
+  const show = (el, o, extra = "") => { el.style.opacity = o; el.style.visibility = o > 0.001 ? "visible" : "hidden"; if (extra) el.style.transform = extra; };
+
+  function drawPhone(id, t) {
+    const e = els[id], ph = PHONE[id], L = track(LAYOUT[id], t);
+    e.root.style.transform = `translate(${L.x}px, ${L.y}px) scale(${L.s})`;
+    show(e.root, L.o); e.lab.style.opacity = L.lab;
+    // Screen: cross-fade from the last screenshot.
+    const i = Math.max(0, last(ph.shots, t)), cur = ph.shots[i], prev = ph.shots[i - 1];
+    setImg(e.a, cur[1]);
+    const f = win(t, cur[0], FADE);
+    if (prev && f < 1) { setImg(e.b, prev[1]); e.b.style.opacity = 1; e.a.style.opacity = f; e.b.style.zIndex = 0; e.a.style.zIndex = 1; }
+    else { e.b.style.opacity = 0; e.a.style.opacity = 1; }
+    const [s, cx, cy] = camAt(ph, t), vw = W / s, vh = H / s;
+    const vx = clamp(cx - vw / 2, 0, W - vw), vy = clamp(cy - vh / 2, 0, H - vh);
+    e.cam.style.transform = `scale(${BASE * s}) translate(${-vx}px, ${-vy}px)`;
+    const r = ringAt(ph, t);
+    if (r) { Object.assign(e.ring.style, { left: r.box[0] + "px", top: r.box[1] + "px", width: r.box[2] + "px", height: r.box[3] + "px",
+      borderWidth: (3.5 / s) + "px", zIndex: 2 }); show(e.ring, r.o); } else show(e.ring, 0);
+    const p = ptrAt(ph, t);
+    if (p) {
+      let tapK = -1; for (const tp of ph.taps) if (t >= tp && t < tp + .7) tapK = (t - tp) / .7;
+      const press = tapK >= 0 && tapK < .35 ? .8 : 1;
+      Object.assign(e.ptr.style, { left: p.p[0] + "px", top: p.p[1] + "px", zIndex: 4 }); show(e.ptr, p.o, `scale(${press / s})`);
+      if (tapK >= 0) { Object.assign(e.tap.style, { left: p.p[0] + "px", top: p.p[1] + "px", zIndex: 3 }); show(e.tap, 1 - tapK, `scale(${(.4 + tapK) / s})`); }
+      else show(e.tap, 0);
+    } else { show(e.ptr, 0); show(e.tap, 0); }
+    return L;
+  }
+
+  function drawCaps(t) {
+    const i = last(CAPS, t), [at, text, where, add] = CAPS[i], next = CAPS[i + 1];
+    const out = next && !next[3] ? 1 - win(t, next[0] - .3, .3) : 1;
+    for (const w of ["side", "top"]) {
+      const el = $(w === "side" ? "capSide" : "capTop");
+      if (w !== where || !text) { show(el, 0); continue; }
+      let html, k;
+      if (add) { const before = CAPS[i - 1][1]; k = win(t, at, .45); html = before + ` <em style="opacity:${k}">${text}</em>`; k = 1; }
+      else { html = text; k = win(t, at, .45); }
+      if (el.innerHTML !== html) el.innerHTML = html;
+      const o = Math.min(k, out);
+      show(el, o, `translateY(${(1 - ease(k)) * 26}px)`);
+    }
+  }
+
+  function frameAt(t) {
+    t = clamp(t, 0, TOTAL);
+    // Hook: the questions pop up, then the punchline.
+    ["b0", "b1", "b2"].forEach((id, n) => {
+      const a = .15 + n * .55, inK = back(win(t, a, .38)), outK = win(t, 2.05, .3);
+      show($(id), Math.min(win(t, a, .15), 1 - outK), `scale(${(.6 + .4 * inK) * (1 - .08 * outK)})`);
+    });
+    show($("p0"), io(t, 2.35, 4.0, .3), `translateY(${(1 - ease(win(t, 2.35, .4))) * 30}px)`);
+    show($("p1"), io(t, 2.75, 4.0, .3), `translateY(${(1 - ease(win(t, 2.75, .4))) * 30}px)`);
+    show($("mark"), io(t, 4.0, 36.0, .5));
+
+    drawPhone("H", t); const G = drawPhone("G", t);
+    drawCaps(t);
+
+    // The clock and the strip, while PLINKO goes from coming up to finished.
+    show($("info"), io(t, 9.0, 16.0, .4));
+    const ci = last(CLOCK, t);
+    if (ci >= 0) {
+      const [at, hm, stage] = CLOCK[ci], from = ci > 0 ? mins(CLOCK[ci - 1][1]) : mins(hm);
+      $("clock").textContent = clockText(lerp(from, mins(hm), ease(win(t, at, .5))));
+      [...$("strip").children].forEach((el, n) => { el.classList.toggle("on", n === stage); el.classList.toggle("done", n < stage); });
+    }
+
+    // Signal from the host's phone to the guest's, after each Save all.
+    let sigK = -1; for (const s of SIGNALS) if (t >= s && t < s + 1.1) sigK = (t - s);
+    const x0 = 630 + 205 * .9 + 10, x1 = 1290 - 205 * .9 - 10, y = 600;
+    ["s0", "s1", "s2"].forEach((id, n) => {
+      const k = sigK < 0 ? -1 : (sigK - n * .12) / .7;
+      if (k < 0 || k > 1) { show($(id), 0); return; }
+      const e = ease(k), x = lerp(x0, x1, e), yy = y - Math.sin(Math.PI * e) * 70;
+      Object.assign($(id).style, { left: x + "px", top: yy + "px" }); show($(id), Math.min(1, k * 5, (1 - k) * 5));
+    });
+    const pk = sigK < 0 ? -1 : (sigK - .55) / .55;
+    if (pk >= 0 && pk <= 1) {
+      const w = 410 * G.s, h = 859.4 * G.s, grow = 1 + .06 * pk;
+      Object.assign($("ping").style, { left: (G.x - w * grow / 2) + "px", top: (G.y - h * grow / 2) + "px", width: w * grow + "px", height: h * grow + "px" });
+      show($("ping"), 1 - pk);
+    } else show($("ping"), 0);
+
+    // End card.
+    show($("end"), win(t, 36.0, .7));
+    show($("e0"), win(t, 36.2, .5), `scale(${.85 + .15 * back(win(t, 36.2, .6))})`);
+    show($("e1"), win(t, 36.9, .5), `translateY(${(1 - ease(win(t, 36.9, .5))) * 24}px)`);
+    show($("e2"), win(t, 37.6, .5), `translateY(${(1 - ease(win(t, 37.6, .5))) * 24}px)`);
+    show($("e3"), win(t, 38.2, .5));
+  }
+
+  /* ---- Ready: fonts and every screenshot loaded ---- */
+  const names = Object.keys(SHOTS);
+  window.__ready = Promise.all([document.fonts.ready, ...names.map((n) => { const i = new Image(); i.src = "shots/" + n + ".jpg"; return i.decode().catch(() => {}); })])
+    .then(() => Promise.all([...document.querySelectorAll("#film img")].map((i) => i.decode ? i.decode().catch(() => {}) : 0)));
+  window.frameAt = frameAt; window.TOTAL = TOTAL;
+  // render.mjs sets each frame and waits for the screenshots in it to be decoded.
+  window.__frame = async (t) => { frameAt(t); await Promise.all([...document.querySelectorAll("#film img")].map((i) => i.complete ? (i.decode ? i.decode().catch(() => {}) : 0) : new Promise((r) => { i.onload = i.onerror = r; }))); };
+
+  /* ---- Preview (open the page on its own) ---- */
+  const render = /[?&]render\b/.test(location.search);
+  if (render) document.body.classList.add("render");
+  const fit = () => { const s = render ? 1 : Math.min(innerWidth / 1920, (innerHeight - 56) / 1080); $("film").style.transform = `scale(${s})`; };
+  fit(); addEventListener("resize", fit);
+  let t0 = 0, playing = false, startAt = 0, raf = 0;
+  const loop = (now) => { const t = t0 + (now - startAt) / 1000; frameAt(t); $("scrub").value = t; $("tm").textContent = t.toFixed(1) + " s";
+    if (t >= TOTAL) { playing = false; t0 = 0; $("play").textContent = "Play"; return; } raf = requestAnimationFrame(loop); };
+  $("play").addEventListener("click", () => {
+    playing = !playing; $("play").textContent = playing ? "Pause" : "Play";
+    if (playing) { startAt = performance.now(); raf = requestAnimationFrame(loop); } else { cancelAnimationFrame(raf); t0 = +$("scrub").value; }
+  });
+  $("scrub").addEventListener("input", () => { t0 = +$("scrub").value; startAt = performance.now(); frameAt(t0); $("tm").textContent = t0.toFixed(1) + " s"; });
+  frameAt(0);
+}
+</script>
+</body>
+</html>

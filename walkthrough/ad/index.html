@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LIVENITE Ad (draft)</title>
+<meta name="claude:search" content="A 42-second widescreen video ad for LIVENITE, a party-night website, made for YouTube and aimed at party hosts. It plays real phone screens from a sample party: games going live on their own, a host updating the 50/50 pot and winners once while a guest's phone follows, and a guest checking a raffle ticket. Dark teal and bulb-yellow, big captions, no sound, with a clickable list of the seven parts of the script.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --night: #0b2a2e; --stage: #113a3f; --line: #2b636a; --text: #fff6e6; --muted: #a8d3cd; --bulb: #ffd23f; --aqua: #6ee7d3; color-scheme: dark; }
+  html, body, :root[data-theme] body { background: var(--night); color: var(--text); }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; font: 400 17px/1.5 Barlow, system-ui, sans-serif; overflow-x: clip;
+    background: radial-gradient(900px 500px at 10% -10%, rgba(110,231,211,.12), transparent 60%),
+      radial-gradient(800px 600px at 100% 100%, rgba(255,210,63,.10), transparent 60%), var(--night); }
+  main { max-width: 1240px; margin: 0 auto; padding: 22px 18px 40px; display: grid; gap: 18px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+  .brand { font-family: Bungee, sans-serif; color: var(--bulb); font-size: 15px; letter-spacing: .04em; }
+  h1 { font-family: Bungee, sans-serif; font-weight: 400; font-size: clamp(24px, 4vw, 40px); line-height: 1.05; margin: 0; }
+  video { width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 18px; background: #000;
+    box-shadow: 0 0 0 2px var(--line), 0 24px 60px rgba(0,0,0,.5); }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .facts li { background: var(--stage); border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 15px; color: var(--muted); }
+  h2 { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 24px; margin: 10px 0 0; }
+  ol.beats { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+  .beats button { width: 100%; min-height: 44px; text-align: left; cursor: pointer; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px;
+    padding: 12px 14px; border-radius: 14px; border: 2px solid transparent; background: var(--stage); color: var(--text); font: inherit; }
+  .beats button[aria-current="true"] { border-color: var(--bulb); }
+  .beats .t { font-family: "Barlow Condensed", sans-serif; font-weight: 700; color: var(--aqua); font-size: 18px; }
+  .beats .c { font-weight: 700; }
+  .beats .s { grid-column: 2; color: var(--muted); font-size: 15px; }
+  .note { color: var(--muted); font-size: 14px; margin: 0; }
+  :focus-visible { outline: 3px solid var(--aqua); outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <header><span class="brand">LIVENITE</span><h1>Ad for party hosts (draft)</h1></header>
+  <video id="v" src="livenite-ad-youtube.mp4" poster="poster.jpg" controls playsinline preload="metadata"></video>
+  <ul class="facts"><li>42 seconds</li><li>1920 × 1080, for YouTube</li><li>No sound: add music later in YouTube Studio</li></ul>
+  <h2>The script</h2>
+  <ol class="beats" id="beats"></ol>
+  <p class="note">Real screens from the LIVENITE design preview, with a sample party (Marissa &amp; Dan). The clock is sped up.</p>
+</main>
+<script>
+{
+  const BEATS = [
+    [0, "You're the host. Not the help desk.", "Guests' questions pile up."],
+    [4, "Your whole party on every guest's phone.", "Tonight's line-up."],
+    [9, "Games go live and finish on their own.", "PLINKO: coming up, LIVE, finished."],
+    [16, "Update it once. Every phone knows.", "The host saves the 50/50 pot; the guest's pot follows."],
+    [24, "Winners show up on every phone.", "The host saves PLINKO's winners; they appear on the guest's card."],
+    [32, "Guests check their own tickets.", "Ticket 001388 is a winner."],
+    [36, "Your party, on every phone.", "End card: livenite.github.io"],
+  ];
+  const v = document.getElementById("v"), list = document.getElementById("beats");
+  const fmt = (s) => "0:" + String(s).padStart(2, "0");
+  list.innerHTML = BEATS.map(([t, c, s], i) =>
+    `<li><button type="button" data-i="${i}"><span class="t">${fmt(t)}</span><span class="c">${c}</span><span class="s">${s}</span></button></li>`).join("");
+  const btns = [...list.querySelectorAll("button")];
+  list.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    v.currentTime = BEATS[+b.dataset.i][0] + .05;
+    v.scrollIntoView({ block: "nearest" });
+    v.play().catch(() => {});
+  });
+  const mark = () => {
+    let cur = 0; BEATS.forEach(([t], i) => { if (v.currentTime >= t) cur = i; });
+    btns.forEach((b, i) => b.setAttribute("aria-current", i === cur ? "true" : "false"));
+  };
+  v.addEventListener("timeupdate", mark); v.addEventListener("seeked", mark); mark();
+}
+</script>
+</body>
+</html>
